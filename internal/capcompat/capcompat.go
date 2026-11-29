@@ -270,10 +270,17 @@ func (c *Client) SetHeader(key, value string) {
 
 // SetProxyHeaders uses the same upstream headers for every discovery request.
 func (c *Client) SetProxyHeaders(headers config.ProxyHeaders) {
+	if len(headers) == 0 {
+		return
+	}
 	c.httpClient.Transport = swaputil.ProxyHeadersTransport{Base: c.httpClient.Transport, Headers: headers}
-	// Discovery never forwards credentials to redirect targets.
-	c.httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
+	// Keep ordinary same-origin redirects, without forwarding custom credentials
+	// to a different server. The transport also runs on redirected requests.
+	c.httpClient.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if len(via) >= 10 || r.URL.Scheme != c.base.Scheme || r.URL.Host != c.base.Host {
+			return http.ErrUseLastResponse
+		}
+		return nil
 	}
 }
 

@@ -32,8 +32,10 @@ names, newline-bearing values and case-insensitive duplicate names.
 
 For a peer, `apiKey` still sets both `Authorization: Bearer <key>` and
 `x-api-key`. Explicit `proxyHeaders` override those values, including removing
-one with an empty value. Peer catalog discovery uses the same headers. Discovery
-does not follow redirects, so credentials are not sent to another server.
+one with an empty value. Peer catalog discovery uses the same headers. Local
+capability discovery follows same-origin redirects only when custom headers are
+configured; peer catalog discovery does not follow redirects. Credentials are
+not sent to a redirect's different origin.
 
 All configured header values are redacted in config inspection, even headers
 whose names do not resemble credentials. Keep secrets in environment variables.
