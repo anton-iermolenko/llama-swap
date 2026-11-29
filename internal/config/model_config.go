@@ -137,17 +137,18 @@ type CompatConfig struct {
 }
 
 type ModelConfig struct {
-	Cmd           string       `yaml:"cmd"`
-	CmdStop       string       `yaml:"cmdStop"`
-	Proxy         string       `yaml:"proxy"`
-	ProxyHeaders  ProxyHeaders `yaml:"proxyHeaders,omitempty"`
-	Aliases       []string     `yaml:"aliases"`
-	Env           []string     `yaml:"env"`
-	CheckEndpoint string       `yaml:"checkEndpoint"`
-	UnloadAfter   int          `yaml:"ttl"`
-	UnloadTimeout int          `yaml:"unloadTimeout"`
-	Unlisted      bool         `yaml:"unlisted"`
-	UseModelName  string       `yaml:"useModelName"`
+	Cmd                     string       `yaml:"cmd"`
+	CmdStop                 string       `yaml:"cmdStop"`
+	Proxy                   string       `yaml:"proxy"`
+	ProxyHeaders            ProxyHeaders `yaml:"proxyHeaders,omitempty"`
+	Aliases                 []string     `yaml:"aliases"`
+	Env                     []string     `yaml:"env"`
+	CheckEndpoint           string       `yaml:"checkEndpoint"`
+	UnloadAfter             int          `yaml:"ttl"`
+	UnloadTimeout           int          `yaml:"unloadTimeout"`
+	Unlisted                bool         `yaml:"unlisted"`
+	UseModelName            string       `yaml:"useModelName"`
+	ServerPassthroughPrefix string       `yaml:"serverPassthroughPrefix,omitempty"`
 
 	// Capacities declares resource usage for the capacity router. Missing pools
 	// consume zero; higher EvictCost favors keeping this model resident.
