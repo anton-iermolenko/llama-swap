@@ -482,7 +482,7 @@ func (p *ProcessCommand) doStart(startCtx context.Context, healthCheckTimeout ti
 	}
 
 	reverseProxy := httputil.NewSingleHostReverseProxy(proxyURL)
-	reverseProxy.Transport = &http.Transport{
+	reverseProxy.Transport = swaputil.ProxyHeadersTransport{Headers: p.config.ProxyHeaders, Base: &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
 			Timeout:   time.Duration(p.config.Timeouts.Connect) * time.Second,
@@ -496,7 +496,7 @@ func (p *ProcessCommand) doStart(startCtx context.Context, healthCheckTimeout ti
 		MaxIdleConnsPerHost:   10,
 		IdleConnTimeout:       time.Duration(p.config.Timeouts.IdleConn) * time.Second,
 		DisableKeepAlives:     p.config.DisableKeepAlives,
-	}
+	}}
 	reverseProxy.ErrorHandler = newProxyErrorHandler(p.id, p.proxyLogger)
 	reverseProxy.ModifyResponse = func(resp *http.Response) error {
 		// Upstreams such as llama-server set their own CORS headers, and
@@ -893,6 +893,7 @@ func (p *ProcessCommand) detectUpstream(ctx context.Context, retry bool) {
 		return
 	}
 	client := capcompat.NewClient(base, p.config.Timeouts, p.proxyLogger)
+	client.SetProxyHeaders(p.config.ProxyHeaders)
 	name := capcompat.UpstreamModelName(p.id, p.config)
 
 	var info capcompat.Info

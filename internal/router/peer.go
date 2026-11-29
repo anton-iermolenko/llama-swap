@@ -28,7 +28,7 @@ type peerMember struct {
 	reverseProxy *httputil.ReverseProxy
 	transport    *http.Transport
 	tailcat      *tailcat.Client
-	apiKey       string
+	proxyHeaders config.ProxyHeaders
 	// upstream is the provider behind the peer, guessed once from its proxy
 	// host. hint.Unknown when no detection rule matches.
 	upstream hint.Upstream
@@ -120,6 +120,7 @@ func NewPeer(cfg config.Config, logger *logmon.Monitor) (*Peer, error) {
 			IdleConnTimeout:       time.Duration(peer.Timeouts.IdleConn) * time.Second,
 		}
 
+		proxyHeaders := peer.UpstreamHeaders()
 		reverseProxy := &httputil.ReverseProxy{
 			Transport: peerTransport,
 			Rewrite: func(r *httputil.ProxyRequest) {
@@ -128,6 +129,7 @@ func NewPeer(cfg config.Config, logger *logmon.Monitor) (*Peer, error) {
 				// The peer is a server-to-server hop. Some APIs (Anthropic)
 				// reject requests carrying a browser Origin; see issue #1214.
 				swaputil.StripBrowserRequestHeaders(r.Out.Header)
+				proxyHeaders.Apply(r.Out)
 			},
 		}
 
@@ -171,7 +173,7 @@ func NewPeer(cfg config.Config, logger *logmon.Monitor) (*Peer, error) {
 			reverseProxy: reverseProxy,
 			transport:    peerTransport,
 			tailcat:      tailcatClient,
-			apiKey:       peer.ApiKey,
+			proxyHeaders: proxyHeaders,
 			upstream:     hint.ForURL(peer.ProxyURL),
 		}
 		if peer.Discovery() {
@@ -327,11 +329,6 @@ func (r *Peer) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			swaputil.SendResponse(w, req, http.StatusBadRequest, err.Error())
 			return
 		}
-	}
-
-	if pp.apiKey != "" {
-		req.Header.Set("Authorization", "Bearer "+pp.apiKey)
-		req.Header.Set("x-api-key", pp.apiKey)
 	}
 
 	// Cancel the proxy request when the client disconnects or shutdown times out.

@@ -143,6 +143,9 @@ func LoadConfigFromReader(r io.Reader) (Config, error) {
 
 	for _, modelId := range modelIds {
 		modelConfig := config.Models[modelId]
+		if err := modelConfig.ProxyHeaders.Validate(); err != nil {
+			return Config{}, fmt.Errorf("model %s: %w", modelId, err)
+		}
 		modelConfig.HealthCheckTimeout = config.HealthCheckTimeout
 		if modelId == ComfyUIModelID {
 			if modelConfig.ConcurrencyLimit < comfyUIConcurrencyLimit {

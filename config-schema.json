@@ -8,6 +8,11 @@
         "models"
     ],
     "definitions": {
+        "proxyHeaders": {
+            "type": "object",
+            "additionalProperties": { "type": "string" },
+            "description": "Headers set on upstream requests independently of client authentication. Explicit values override peer apiKey headers; an empty value removes a header. Supports env macros. Transport framing and hop-by-hop headers are not allowed."
+        },
         "macros": {
             "type": "object",
             "additionalProperties": {
@@ -947,6 +952,7 @@
                         "format": "uri",
                         "description": "URL where llama-swap routes API requests. If custom port is used in cmd, this must be set."
                     },
+                    "proxyHeaders": { "$ref": "#/definitions/proxyHeaders" },
                     "aliases": {
                         "type": "array",
                         "items": {
@@ -1226,6 +1232,7 @@
                         "default": "",
                         "description": "A string key to be injected into the request. If blank, no key will be added. Key will be injected into headers: Authorization: Bearer <key> and x-api-key: <key>."
                     },
+                    "proxyHeaders": { "$ref": "#/definitions/proxyHeaders" },
                     "tailcatKey": {
                         "type": "string",
                         "minLength": 1,

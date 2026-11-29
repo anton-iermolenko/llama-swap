@@ -107,7 +107,8 @@ func (r *Peer) CatalogStatus() []PeerCatalogStatus {
 // of it, so pointing a peer at another account at the same URL does not bring
 // back the old account's models. Only a hash of them is stored.
 func peerCatalogCacheKey(peerID string, peer config.PeerConfig) string {
-	sum := sha256.Sum256([]byte(peer.Proxy + "\n" + peer.Catalog.Path + "\n" + peer.ApiKey + "\n" + peer.TailcatKey))
+	headers, _ := json.Marshal(peer.ProxyHeaders)
+	sum := sha256.Sum256([]byte(peer.Proxy + "\n" + peer.Catalog.Path + "\n" + peer.ApiKey + "\n" + peer.TailcatKey + "\n" + string(headers)))
 	return "peercatalog:" + peerID + ":" + hex.EncodeToString(sum[:8])
 }
 
@@ -267,10 +268,7 @@ func (r *Peer) fetchCatalog(member *peerMember, peer config.PeerConfig) ([]byte,
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	if member.apiKey != "" {
-		req.Header.Set("Authorization", "Bearer "+member.apiKey)
-		req.Header.Set("x-api-key", member.apiKey)
-	}
+	member.proxyHeaders.Apply(req)
 
 	client := &http.Client{
 		Transport: member.transport,
