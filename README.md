@@ -5,6 +5,10 @@
 
 # llama-swap
 
+This fork's **local-main** branch adds upstream authentication headers and native
+server API prefixes. See the [custom distribution guide](docs/local-fork-release.md)
+for configuration, independent feature branches and Homebrew installation.
+
 Run multiple generative AI models on your machine and hot-swap between them on demand. llama-swap works with any OpenAI and Anthropic API compatible server and is used by thousands of people to power their local AI workflows.
 
 Built in Go for performance and simplicity, llama-swap has zero dependencies and is incredibly easy to set up. Get started in minutes - just one binary and one configuration file.

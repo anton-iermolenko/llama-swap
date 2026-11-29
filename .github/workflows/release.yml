@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   goreleaser:
+    # Custom fork releases use local-release.yml and a separate Homebrew tap.
+    if: github.repository == 'mostlygeek/llama-swap'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -68,6 +70,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   trigger-tap-update:
+    if: github.repository == 'mostlygeek/llama-swap'
     runs-on: ubuntu-latest
     needs: goreleaser
     steps:

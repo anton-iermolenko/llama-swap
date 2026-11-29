@@ -1,0 +1,89 @@
+name: local-release
+
+on:
+  push:
+    tags: ["v*-local.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing custom release tag, for example v277-local.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    if: github.repository == 'anton-iermolenko/llama-swap'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux_amd64, linux_arm64, darwin_amd64, darwin_arm64]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build embedded UI and source reference
+        run: |
+          npm ci --prefix ui
+          make ui src
+      - name: Build and archive
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+-local\.[0-9]+$ ]]
+          export GOOS="${TARGET%_*}" GOARCH="${TARGET#*_}" CGO_ENABLED=0
+          mkdir -p build/package
+          commit=$(git rev-parse --short HEAD)
+          date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          go build -trimpath -tags embed_ui,embed_src \
+            -ldflags="-s -w -X main.version=$RELEASE_TAG -X main.commit=$commit -X main.date=$date" \
+            -o build/package/llama-swap .
+          cp LICENSE.md build/package/
+          cp docs/config.example.yaml build/package/config.example.yaml
+          tar -czf "build/llama-swap_${RELEASE_TAG}_${TARGET}.tar.gz" -C build/package \
+            llama-swap LICENSE.md config.example.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: build/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish checksummed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum *.tar.gz > SHA256SUMS
+          gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" \
+            --notes-file ../docs/local-fork-release.md *.tar.gz SHA256SUMS
