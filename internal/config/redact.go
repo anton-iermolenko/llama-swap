@@ -76,7 +76,14 @@ func (c Config) RedactedYAML(path string) (out string, found bool, err error) {
 	// that are actually set. Without this even a two-model config expands to
 	// hundreds of lines of empty timeouts/filters/capabilities blocks and blows
 	// past the tool result cap.
-	rendered, _ := pruneEmpty(redactValue("", node))
+	redacted := redactValue("", node)
+	for _, part := range strings.Split(path, ".") {
+		if strings.EqualFold(part, "proxyHeaders") {
+			redacted = redactWhole(node)
+			break
+		}
+	}
+	rendered, _ := pruneEmpty(redacted)
 
 	buf, err := yaml.Marshal(rendered)
 	if err != nil {
@@ -148,6 +155,9 @@ func navigateConfig(node any, keys []string) (any, bool) {
 }
 
 func redactValue(key string, v any) any {
+	if strings.EqualFold(key, "proxyHeaders") {
+		return redactWhole(v)
+	}
 	if isSecretKey(key) {
 		return redactWhole(v)
 	}

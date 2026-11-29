@@ -3,11 +3,40 @@ title: API keys, access control, and keeping secrets out of your config
 summary: apiKeys authentication has no per-key rate limits or user permissions; use env macros for secrets.
 category: guides
 tags: [security, api-keys, auth, secrets, env, rate-limit, users, permissions, access-control]
-config_keys: [apiKeys, macros, peers.*.apiKey, models.*.env]
+config_keys: [apiKeys, macros, peers.*.apiKey, models.*.env, models.*.proxyHeaders, peers.*.proxyHeaders]
 updated: 2026-11-27
 ---
 
 # API keys and keeping secrets out of your config
+
+## Authenticating to an upstream server
+
+`proxyHeaders` works for both managed models and remote peers. It is separate
+from `apiKeys`, which authenticates incoming clients:
+
+```yaml
+models:
+  model-a:
+    cmd: inference-server --port ${PORT}
+    proxy: http://127.0.0.1:${PORT}
+    proxyHeaders:
+      Authorization: "Bearer ${env.INFERENCE_API_KEY}"
+      X-Tenant: local
+```
+
+These headers replace incoming values on inference, `/upstream/<model>/...`,
+health checks and capability discovery. An empty value removes the incoming
+header. `Host` changes the upstream HTTP host. Transport framing and hop-by-hop
+headers (such as `Connection` and `Content-Length`) are rejected, as are invalid
+names, newline-bearing values and case-insensitive duplicate names.
+
+For a peer, `apiKey` still sets both `Authorization: Bearer <key>` and
+`x-api-key`. Explicit `proxyHeaders` override those values, including removing
+one with an empty value. Peer catalog discovery uses the same headers. Discovery
+does not follow redirects, so credentials are not sent to another server.
+
+All configured header values are redacted in config inspection, even headers
+whose names do not resemble credentials. Keep secrets in environment variables.
 
 ## Requiring a key
 

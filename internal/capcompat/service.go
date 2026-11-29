@@ -85,7 +85,8 @@ func New(cache store.CacheRepository, logger *logmon.Monitor) *Service {
 // editing a model's command invalidates its entry instead of serving values
 // discovered from the old one.
 func LocalKey(modelID string, mc config.ModelConfig) string {
-	sum := sha256.Sum256([]byte(mc.Cmd + "\x00" + mc.Proxy + "\x00" + mc.UseModelName))
+	headers, _ := json.Marshal(mc.ProxyHeaders)
+	sum := sha256.Sum256([]byte(mc.Cmd + "\x00" + mc.Proxy + "\x00" + mc.UseModelName + "\x00" + string(headers)))
 	return "capcompat:v1:local:" + modelID + ":" + hex.EncodeToString(sum[:4])
 }
 

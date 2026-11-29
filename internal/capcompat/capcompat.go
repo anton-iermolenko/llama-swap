@@ -27,6 +27,7 @@ import (
 	"github.com/mostlygeek/llama-swap/internal/config"
 	"github.com/mostlygeek/llama-swap/internal/hint"
 	"github.com/mostlygeek/llama-swap/internal/logmon"
+	"github.com/mostlygeek/llama-swap/internal/swaputil"
 )
 
 // ErrUnsupportedUpstream is returned by Detect when no prober recognises the
@@ -265,6 +266,15 @@ func (c *Client) SetHeader(key, value string) {
 		return
 	}
 	c.headers.Set(key, value)
+}
+
+// SetProxyHeaders uses the same upstream headers for every discovery request.
+func (c *Client) SetProxyHeaders(headers config.ProxyHeaders) {
+	c.httpClient.Transport = swaputil.ProxyHeadersTransport{Base: c.httpClient.Transport, Headers: headers}
+	// Discovery never forwards credentials to redirect targets.
+	c.httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
 }
 
 // Warnf logs a warning about this upstream's answers. The probe continues

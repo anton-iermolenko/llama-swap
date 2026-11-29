@@ -11,10 +11,11 @@ import (
 
 type PeerDictionaryConfig map[string]PeerConfig
 type PeerConfig struct {
-	Proxy      string   `yaml:"proxy"`
-	ProxyURL   *url.URL `yaml:"-"`
-	ApiKey     string   `yaml:"apiKey"`
-	TailcatKey string   `yaml:"tailcatKey"`
+	Proxy        string       `yaml:"proxy"`
+	ProxyURL     *url.URL     `yaml:"-"`
+	ApiKey       string       `yaml:"apiKey"`
+	ProxyHeaders ProxyHeaders `yaml:"proxyHeaders,omitempty"`
+	TailcatKey   string       `yaml:"tailcatKey"`
 
 	// Models lists literal model IDs, which are always routable, and
 	// "add <regex>" / "remove <regex>" rules applied to the peer's
@@ -180,5 +181,8 @@ func (c *PeerConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	}
 
 	*c = PeerConfig(defaults)
+	if err := c.ProxyHeaders.Validate(); err != nil {
+		return err
+	}
 	return nil
 }

@@ -491,6 +491,12 @@ models:
     # - if you used ${PORT} in cmd this can be omitted
     # - if you use a custom port in cmd this *must* be set
     proxy: http://127.0.0.1:8999
+    # proxyHeaders: headers for inference, /upstream passthrough, health checks
+    # and capability discovery. Client authentication is separate. Empty values
+    # remove an incoming header. All values are redacted in config inspection.
+    proxyHeaders:
+      Authorization: "Bearer ${env.UPSTREAM_API_KEY}"
+      X-Tenant: "local"
 
     # checkEndpoint: URL path to check if the server is ready
     # - optional, default: /health
@@ -1031,6 +1037,10 @@ peers:
     # - key will be injected into headers: Authorization: Bearer <key> and x-api-key: <key>
     # - can be a string or a macro
     apiKey: ${env.OPENROUTER_API_KEY}
+    # Optional custom upstream headers; explicit values override apiKey above.
+    # proxyHeaders:
+    #   Authorization: "Basic ${env.REMOTE_BASIC_AUTH}"
+    #   x-api-key: ""  # remove the legacy API key header
     models:
       - meta-llama/llama-3.1-8b-instruct
       - qwen/qwen3-235b-a22b-2507
