@@ -30,12 +30,12 @@ See the [upstream authentication guide](kb/guides/api-integration/api-keys-and-a
 and [native API guide](kb/guides/api-integration/server-passthrough.md)
 for configuration examples.
 
-Use `/vllm/v1` as a vLLM client's API base. `/vllm/v1/models` deliberately returns
-the native upstream catalog unchanged; unprefixed `/v1/models` still returns
-llama-swap's synthesized catalog and configured capability overrides. Native
-passthrough does not apply request-body filters or profile redirection, matching
-`/upstream/<model>/...`. Configure client capabilities explicitly when its native
-catalog does not advertise them.
+Use `/vllm/v1` as a vLLM client's API base. Standard routes use llama-swap's
+normal filters, model naming, and reporting. `/vllm/v1/models` returns
+llama-swap's catalog and configured capability overrides for that namespace
+without loading a model. Use `/upstream/<model>/v1/models` for that backend's
+native catalog. Additional native routes such as `/vllm/tokenize` retain their
+backend request and response schemas.
 
 Upstream contribution policy requires humans to create and describe issues and
 pull requests. The feature branches are published for review; no upstream issue
