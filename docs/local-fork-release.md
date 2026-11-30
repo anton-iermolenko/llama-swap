@@ -35,7 +35,9 @@ normal filters, model naming, and reporting. `/vllm/v1/models` returns
 llama-swap's catalog and configured capability overrides for that namespace
 without loading a model. Use `/upstream/<model>/v1/models` for that backend's
 native catalog. Additional native routes such as `/vllm/tokenize` retain their
-backend request and response schemas.
+backend request and response schemas while honoring profile pins and selectors
+for explicitly named models. Prefixed JSON and streamed inference responses
+restore client-visible model identifiers in known fields.
 
 Upstream contribution policy requires humans to create and describe issues and
 pull requests. The feature branches are published for review; no upstream issue
