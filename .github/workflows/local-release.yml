@@ -85,5 +85,8 @@ jobs:
           set -euo pipefail
           cd release
           sha256sum *.tar.gz > SHA256SUMS
+          # Resolve docs-relative links against the tagged source for GitHub Releases.
+          docs_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/docs"
+          sed "s|](kb/|]($docs_url/kb/|g" ../docs/local-fork-release.md > release-notes.md
           gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" \
-            --notes-file ../docs/local-fork-release.md *.tar.gz SHA256SUMS
+            --notes-file release-notes.md *.tar.gz SHA256SUMS
