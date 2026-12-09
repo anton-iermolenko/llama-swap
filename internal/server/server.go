@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/mostlygeek/llama-swap/internal/auth"
+	"github.com/mostlygeek/llama-swap/internal/auth/grant"
 	"github.com/mostlygeek/llama-swap/internal/capcompat"
 	"github.com/mostlygeek/llama-swap/internal/chain"
 	"github.com/mostlygeek/llama-swap/internal/config"
@@ -34,6 +36,11 @@ import (
 // directly and dispatches between them itself.
 type Server struct {
 	cfg config.Config
+
+	// authHooks is the auth chain built from cfg.EffectiveAuth(). New builds
+	// it before anything else so a hook that fails to build leaves no side
+	// effects behind.
+	authHooks []auth.Hook
 
 	logs *logmon.Group
 
@@ -263,8 +270,12 @@ func New(cfg config.Config, logs *logmon.Group, perfCtl *perf.Controller, st sto
 	if err := cfg.ValidateServerPassthroughs(); err != nil {
 		return nil, err
 	}
+	authHooks, err := auth.NewHooks(cfg.EffectiveAuth())
+	if err != nil {
+		return nil, fmt.Errorf("building auth hooks: %w", err)
+	}
+
 	var local router.LocalRouter
-	var err error
 
 	switch cfg.Routing.Router.Use {
 	case "capacity":
@@ -301,6 +312,7 @@ func New(cfg config.Config, logs *logmon.Group, perfCtl *perf.Controller, st sto
 	shutdownCtx, shutdownFn := context.WithCancel(context.Background())
 	s := &Server{
 		cfg:           cfg,
+		authHooks:     authHooks,
 		logs:          logs,
 		inflight:      newInflightTracker(),
 		metrics:       newMetricsMonitor(logs.ProxyLogs, cfg.MetricsMaxInMemory, cfg.CaptureBuffer, st),
@@ -358,12 +370,7 @@ func (s *Server) localPeerHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if s.serveConfiguredVoices(w, r, data.ModelID) {
-		return
-	}
-
-	switch {
-	case s.local.Handles(data.ModelID):
+	if s.local.Handles(data.ModelID) {
 		if clientModel, scoped := r.Context().Value(serverClientModelKey{}).(string); scoped {
 			upstreamName := s.cfg.Models[data.ModelID].UseModelName
 			if err := rewriteForwardedModel(r, data.Model, data.ModelID, upstreamName); err != nil {
@@ -372,10 +379,56 @@ func (s *Server) localPeerHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			r = swaputil.WithResponseModelNames(r, clientModel, data.ModelID, data.Model, upstreamName)
 		}
-		s.logs.ProxyLogs.Debugf("dispatch: using local process for model: %s", data.ModelID)
-		s.serveLocal(w, r)
-	case s.peer.Handles(data.ModelID):
-		s.logs.ProxyLogs.Debugf("dispatch: using peer for model: %s", data.ModelID)
+	}
+
+	s.route(w, r, data.ModelID)
+}
+
+// route sends r to the local or peer router that serves modelID, if the
+// request was granted grant.Model for it. Every client request for a model
+// reaches a router through here, so this is the one place that check is
+// made; modelID must be final, with aliases, selectors and profiles applied.
+// Startup preload calls the local router directly: it is internal and has no
+// auth.Identity.
+func (s *Server) route(w http.ResponseWriter, r *http.Request, modelID string) {
+	s.routeVia(w, r, modelID, s.serveLocal)
+}
+
+// routePassthrough is route for /upstream, /comfyui and /audiocpp, which
+// reach the local router through serveLocalPassthrough.
+func (s *Server) routePassthrough(w http.ResponseWriter, r *http.Request, modelID string) {
+	s.routeVia(w, r, modelID, s.serveLocalPassthrough)
+}
+
+func (s *Server) routeVia(w http.ResponseWriter, r *http.Request, modelID string, serveLocal http.HandlerFunc) {
+	local := s.local.Handles(modelID)
+	peer := !local && s.peer.Handles(modelID)
+
+	// A peer model can be asked for by its short name; check the grant
+	// against the fully qualified name it routes to, so the answer doesn't
+	// depend on which name the client used.
+	granted := modelID
+	if peer {
+		if peerID, peerModel, ok := s.cfg.ResolvePeerModel(modelID); ok {
+			granted = config.PeerModelFQN(peerID, peerModel)
+		}
+	}
+	if !auth.Has(r, grant.Model(granted)) {
+		s.logs.ProxyLogs.Infof("forbidden: %s %s: model %s not granted", r.Method, r.URL.Path, granted)
+		swaputil.SendResponse(w, r, http.StatusForbidden, "forbidden: model not allowed: "+granted)
+		return
+	}
+
+	if local && s.serveConfiguredVoices(w, r, modelID) {
+		return
+	}
+
+	switch {
+	case local:
+		s.logs.ProxyLogs.Debugf("dispatch: using local process for model: %s", modelID)
+		serveLocal(w, r)
+	case peer:
+		s.logs.ProxyLogs.Debugf("dispatch: using peer for model: %s", granted)
 		s.peer.ServeHTTP(w, r)
 	default:
 		swaputil.SendError(w, r, router.ErrNoRouterFound)
@@ -420,7 +473,7 @@ func stripAudioAPIPrefix(r *http.Request) {
 // global CORS middleware.
 func (s *Server) routes() {
 
-	authMW := CreateAuthMiddleware(s.cfg)
+	authMW := CreateAuthMiddleware(s.authHooks, s.logs.ProxyLogs)
 	var concurrencyMW chain.Middleware
 	modelMWs := []chain.Middleware{authMW, createContentTypeMiddleware(s.cfg.MaxRequestBodyBytes())}
 	// globalConcurrencyLimit guards the top of the inference chain; a limit of

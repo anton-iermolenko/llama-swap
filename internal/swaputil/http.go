@@ -582,6 +582,22 @@ func extractContext(r *http.Request) (ReqContextData, error) {
 	// after parsing.
 	r.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 	if strings.Contains(contentType, "multipart/form-data") {
+		// Uploads larger than MaxMultiPartSize are spooled to temp files.
+		// ParseMultipartForm can set MultipartForm and still fail (a URL
+		// query parse error falls through after the read), so clean up on
+		// every path: the server only removes the form of the request it
+		// created, and middlewares pass WithContext copies. The body is
+		// restored from bodyBytes, so later handlers can parse it again;
+		// clear the parsed fields so a re-parse starts fresh instead of
+		// appending duplicate values to the old ones.
+		defer func() {
+			if r.MultipartForm != nil {
+				r.MultipartForm.RemoveAll()
+				r.MultipartForm = nil
+				r.Form = nil
+				r.PostForm = nil
+			}
+		}()
 		if err := r.ParseMultipartForm(MaxMultiPartSize); err != nil {
 			return ReqContextData{}, fmt.Errorf("error parsing multipart form: %w", err)
 		}
@@ -599,9 +615,26 @@ func extractContext(r *http.Request) (ReqContextData, error) {
 	}, nil
 }
 
-// extractAPIKey pulls a candidate API key from the request, preferring Basic,
+// KeySource says which part of a request an API key was read from.
+type KeySource int
+
+const (
+	KeySourceNone   KeySource = iota
+	KeySourceBasic            // Authorization: Basic, password field
+	KeySourceBearer           // Authorization: Bearer
+	KeySourceHeader           // x-api-key
+)
+
+// ExtractAPIKey pulls a candidate API key from the request, preferring Basic,
 // then Bearer, then x-api-key.
 func ExtractAPIKey(r *http.Request) string {
+	key, _ := ExtractAPIKeyWithSource(r)
+	return key
+}
+
+// ExtractAPIKeyWithSource is ExtractAPIKey that also reports where the key
+// came from. An empty key has KeySourceNone.
+func ExtractAPIKeyWithSource(r *http.Request) (string, KeySource) {
 	var bearerKey, basicKey string
 	if auth := r.Header.Get("Authorization"); auth != "" {
 		scheme, credentials, ok := strings.Cut(auth, " ")
@@ -621,10 +654,12 @@ func ExtractAPIKey(r *http.Request) string {
 
 	switch {
 	case basicKey != "":
-		return basicKey
+		return basicKey, KeySourceBasic
 	case bearerKey != "":
-		return bearerKey
-	default:
-		return r.Header.Get("x-api-key")
+		return bearerKey, KeySourceBearer
 	}
+	if key := r.Header.Get("x-api-key"); key != "" {
+		return key, KeySourceHeader
+	}
+	return "", KeySourceNone
 }

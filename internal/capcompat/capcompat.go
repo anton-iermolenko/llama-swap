@@ -53,6 +53,9 @@ type ModelEntry struct {
 	Object  string `json:"object"`
 	OwnedBy string `json:"owned_by"`
 
+	// InputModalities is QEngine's report of enabled input types.
+	InputModalities []string `json:"input_modalities"`
+
 	// MaxModelLen is vLLM's context length for this entry. Halogen reports
 	// it too.
 	MaxModelLen int `json:"max_model_len"`
@@ -179,7 +182,7 @@ type Prober interface {
 
 // defaultProbers is the registry Detect consults, in order.
 func defaultProbers() []Prober {
-	return []Prober{llamaServerProber{}, halogenProber{}, hipfireProber{}, fastFlowLMProber{}, tensorFoldProber{}, defaultProber{}}
+	return []Prober{llamaServerProber{}, halogenProber{}, hipfireProber{}, fastFlowLMProber{}, tensorFoldProber{}, qEngineProber{}, defaultProber{}}
 }
 
 // Detect identifies the upstream behind c and returns what it reports about

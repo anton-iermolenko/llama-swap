@@ -5,8 +5,8 @@
 
 # llama-swap
 
-This fork's **local-main** branch adds upstream authentication headers and native
-server API prefixes. See the [custom distribution guide](docs/local-fork-release.md)
+This fork's **local-main** branch adds upstream authentication headers, native
+server API prefixes and QEngine vision discovery. See the [custom distribution guide](docs/local-fork-release.md)
 for configuration, independent feature branches, Homebrew installation and the
 standalone custom-release Docker image.
 

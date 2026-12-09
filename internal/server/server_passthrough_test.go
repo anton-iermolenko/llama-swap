@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mostlygeek/llama-swap/internal/auth"
+	"github.com/mostlygeek/llama-swap/internal/auth/grant"
 	"github.com/mostlygeek/llama-swap/internal/config"
 	"github.com/mostlygeek/llama-swap/internal/process"
 	"github.com/mostlygeek/llama-swap/internal/swaputil"
@@ -84,6 +86,53 @@ func newServerPassthroughTest(t *testing.T) (*Server, *stubRouter) {
 	s := newTestServerWithConfig(cfg, local, newStubRouter(nil, ""))
 	t.Cleanup(func() { s.shutdownFn(); s.store.Close() })
 	return s, local
+}
+
+func TestServer_ServerPassthroughModelGrants(t *testing.T) {
+	s, local := newServerPassthroughTest(t)
+	s.authHooks = []auth.Hook{&stubHook{decision: auth.Allow, grants: []grant.Grant{grant.Model("small")}}}
+	s.routes()
+	local.serveHTTP = func(w http.ResponseWriter, r *http.Request) {
+		data, err := swaputil.FetchContext(r, s.cfg)
+		require.NoError(t, err)
+		require.Equal(t, "small", data.ModelID, "an ungranted model must never reach the backend")
+		w.WriteHeader(http.StatusOK)
+	}
+	for _, tc := range []struct {
+		method, path, body string
+		want               int
+	}{
+		{"GET", "/vllm/health", "", http.StatusForbidden},
+		{"GET", "/vllm/props?model=large-alias", "", http.StatusForbidden},
+		{"POST", "/vllm/tokenize", `{"model":"large-alias","prompt":"test"}`, http.StatusForbidden},
+		{"POST", "/vllm/v1/chat/completions", `{"model":"large-alias","messages":[]}`, http.StatusForbidden},
+		{"POST", "/vllm/tokenize", `{"model":"small","prompt":"test"}`, http.StatusOK},
+		{"POST", "/vllm/v1/chat/completions", `{"model":"small","messages":[]}`, http.StatusOK},
+	} {
+		t.Run(tc.path+tc.body, func(t *testing.T) {
+			r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			if tc.body != "" {
+				r.Header.Set("Content-Type", "application/json")
+			}
+			w := httptest.NewRecorder()
+			s.ServeHTTP(w, r)
+			require.Equal(t, tc.want, w.Code, w.Body.String())
+		})
+	}
+}
+
+func TestServer_ConfiguredVoicesModelGrants(t *testing.T) {
+	s, _ := newServerPassthroughTest(t)
+	mc := s.cfg.Models["large"]
+	mc.Capabilities.Voices = []string{"alloy"}
+	s.cfg.Models["large"] = mc
+	s.authHooks = []auth.Hook{&stubHook{decision: auth.Allow, grants: []grant.Grant{grant.Model("small")}}}
+	s.routes()
+	for _, path := range []string{"/v1/audio/voices?model=large", "/vllm/v1/audio/voices?model=large-alias"} {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		require.Equal(t, http.StatusForbidden, w.Code, path)
+	}
 }
 
 func TestServer_ServerPassthroughRoutingAndNativeBodies(t *testing.T) {
@@ -417,6 +466,7 @@ func TestServer_ServerPassthroughRejectsMisrouting(t *testing.T) {
 func TestServer_ServerPassthroughAuthenticationPauseAndManagement(t *testing.T) {
 	s, local := newServerPassthroughTest(t)
 	s.cfg.RequiredAPIKeys = []string{"client-key"}
+	s.authHooks = mustAuthHooks(s.cfg)
 	s.routes()
 	for _, path := range []string{"/vllm/health", "/vllm/v1/models", "/vllm"} {
 		w := httptest.NewRecorder()

@@ -1,17 +1,26 @@
 # Custom llama-swap distribution
 
-This build combines two independently based features from upstream main at
-`d039e280b95a73cbbc3d8851bd7e9180c6170714` (after upstream v277):
+This build combines custom features based on upstream main at
+`866f043d94fb95db9a6cd5b83be531af38507229` (current upstream after v280):
 
+- Upstream integration: v278–v280 plus current fixes, including improved
+  eviction, Unix-socket listening, speculative metrics and the auth hook chain.
+  Existing `apiKeys` configurations remain supported. Custom native routes
+  use the same model permission check as standard inference routes.
 - `codex/upstream-proxy-headers`: managed models and peers accept `proxyHeaders`.
   Headers apply to inference, native passthrough, readiness probes and discovery.
   Peer `apiKey` remains compatible; explicit custom headers take precedence.
 - `codex/server-api-passthrough`: `serverPassthroughPrefix` exposes native HTTP
   API namespaces such as `/vllm/v1`, `/vllm/tokenize` and `/llamacpp/props`, using
   registered model identifiers or an explicit per-prefix default.
+- QEngine compatibility: discovers enabled image input and context length from
+  QEngine's model listing, with a `/props` fallback for older builds. Reads
+  exact prefill/decode timings in both OpenAI and Anthropic responses. The
+  [derived QEngine 2.0.0 vision image](../docker/qengine/README.md) exposes those
+  existing timings for every model.
 
-The `local-main` branch integrates both. Neither feature branch contains this
-distribution workflow, and neither depends on the other feature.
+The `local-main` branch integrates these changes. The two feature branches
+remain independent and do not contain this distribution workflow.
 
 ## Install
 

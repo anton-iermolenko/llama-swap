@@ -60,7 +60,12 @@ func (s *Server) registerServerPassthroughs(mux, standard *http.ServeMux, auth, 
 			s.handleProps(w, r)
 			return
 		}
-		s.serveLocal(w, r)
+		data, err := swaputil.FetchContext(r, s.cfg)
+		if err != nil {
+			swaputil.SendError(w, r, swaputil.ErrNoModelInContext)
+			return
+		}
+		s.route(w, r, data.ModelID)
 	})
 	native := chain.New(middlewares...).Append(s.prepareNativeServerModel, selectModel).ThenFunc(func(w http.ResponseWriter, r *http.Request) {
 		scope, _ := requestServerScope(r)

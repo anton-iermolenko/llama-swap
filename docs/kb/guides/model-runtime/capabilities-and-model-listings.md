@@ -2,9 +2,9 @@
 title: Model capabilities and model listings
 summary: Advertise images, tools and context length in /v1/models, automatically or by hand.
 category: guides
-tags: [capabilities, voices, speech, models, tools, vision, context, autodetect, embeddings, reranker, llama-server, vllm, halogen, playground, decisions]
+tags: [capabilities, voices, speech, models, tools, vision, context, autodetect, embeddings, reranker, llama-server, vllm, halogen, qengine, playground, decisions]
 config_keys: [models.*.capabilities, models.*.capabilities.disableAuto, models.*.capabilities.voices, models.*.capabilities.embeddings, models.*.capabilities.reranker, models.*.metadata, store.path]
-updated: 2026-11-10
+updated: 2026-12-08
 ---
 
 # Model capabilities and model listings
@@ -41,22 +41,29 @@ total it loaded.
 
 What each server can report:
 
-| | llama-server | vLLM | halogen |
-| --- | --- | --- | --- |
-| context length | yes, the loaded `n_ctx` | yes, `max_model_len` | yes |
-| image input | yes | no | yes |
-| audio or video input | yes | no | no |
-| tools | yes, from the chat template | no | yes |
-| decision model output | yes, from `/v1/models` | no | no |
-| audio output (speech) | yes, from `/v1/models` | no | no |
-| reranker | no | no | no |
-| embeddings | no | no | no |
+| | llama-server | vLLM | halogen | QEngine |
+| --- | --- | --- | --- | --- |
+| context length | yes, the loaded `n_ctx` | yes, `max_model_len` | yes | yes |
+| image input | yes | no | yes | yes, when enabled |
+| audio or video input | yes | no | no | no |
+| tools | yes, from the chat template | no | yes | no |
+| decision model output | yes, from `/v1/models` | no | no | no |
+| audio output (speech) | yes, from `/v1/models` | no | no | no |
+| reranker | no | no | no | no |
+| embeddings | no | no | no | no |
 
 llama-server is read from `/props`, and halogen-flash-server from its
 `/health`, which that project documents as the authoritative report of what
 the running build accepts. Both vary per deployment: halogen serves images
 only when it was started with a vision tower, and that is read rather than
 assumed.
+
+QEngine reports enabled image input in `/v1/models` as
+`input_modalities: [text, image]`. Older builds are read from
+`/props.modalities.vision` instead. Loading a vision-capable model alone is
+not enough: QEngine must start with its vision encoder enabled. Reload the
+model after upgrading llama-swap so discovery refreshes its cached answer.
+Tool support stays a manual capability because these endpoints do not report it.
 
 What a model outputs is the one thing `/props` cannot show, so it is read
 from the `output_modalities` in llama-server's own `/v1/models`. Decision
@@ -78,7 +85,7 @@ length, such as Gufo and yamz (`max_context`), are read the same way: context
 length only.
 
 llama-swap picks the right reader from the `owned_by` field in the server's
-own `/v1/models`: `llamacpp`, `vllm` or `halogen`. To check what a server
+own `/v1/models`: for example `llamacpp`, `vllm`, `halogen` or `qengine`. To check what a server
 will be detected as, ask it directly:
 
 ```bash

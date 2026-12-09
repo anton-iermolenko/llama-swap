@@ -86,7 +86,9 @@ jobs:
           cd release
           sha256sum *.tar.gz > SHA256SUMS
           # Resolve docs-relative links against the tagged source for GitHub Releases.
-          docs_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/docs"
-          sed "s|](kb/|]($docs_url/kb/|g" ../docs/local-fork-release.md > release-notes.md
+          source_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$RELEASE_TAG"
+          sed -e "s|](kb/|]($source_url/docs/kb/|g" \
+              -e "s|](../docker/|]($source_url/docker/|g" \
+              ../docs/local-fork-release.md > release-notes.md
           gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" \
             --notes-file release-notes.md *.tar.gz SHA256SUMS
