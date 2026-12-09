@@ -24,6 +24,30 @@ The tap is at https://github.com/anton-iermolenko/homebrew-repack. Release asset
 cover Linux and macOS on AMD64 and ARM64 and include the embedded UI and source
 reference. Each release contains `SHA256SUMS`.
 
+## Standalone Docker image
+
+The [custom release Dockerfile](../docker/local.Dockerfile) packages the same
+checksum-pinned release as the Homebrew formula. It includes the custom binary,
+embedded UI/source reference and CA certificates, without an inference engine.
+It runs as UID/GID 10001. Mount a readable configuration at `/config/config.yaml`;
+use a writable `/data` volume if the configuration enables persistent storage.
+
+From this repository's root:
+
+```sh
+docker build --platform linux/amd64 -f docker/local.Dockerfile \
+  -t llama-swap-local:v277-local.4 .
+docker run --rm -p 127.0.0.1:8082:8080 \
+  -v "$PWD/config.yaml:/config/config.yaml:ro" llama-swap-local:v277-local.4
+```
+
+For Linux arm64, use `--platform linux/arm64` and
+`--build-arg LLAMA_SWAP_SHA256=579b46ecd98f41b38c1c7a72599913b1034ee7a864d05d5085b0ae245a772cb9`.
+When updating releases, override both `LLAMA_SWAP_VERSION` and
+`LLAMA_SWAP_SHA256` using that release's checksum for the chosen architecture.
+The build fails if the archive does not match. Images are built locally; this
+Dockerfile does not publish them or manage the inference server's deployment.
+
 ## Configuration
 
 See the [upstream authentication guide](kb/guides/api-integration/api-keys-and-auth.md)

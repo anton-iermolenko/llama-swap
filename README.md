@@ -7,7 +7,8 @@
 
 This fork's **local-main** branch adds upstream authentication headers and native
 server API prefixes. See the [custom distribution guide](docs/local-fork-release.md)
-for configuration, independent feature branches and Homebrew installation.
+for configuration, independent feature branches, Homebrew installation and the
+standalone custom-release Docker image.
 
 Run multiple generative AI models on your machine and hot-swap between them on demand. llama-swap works with any OpenAI and Anthropic API compatible server and is used by thousands of people to power their local AI workflows.
 
