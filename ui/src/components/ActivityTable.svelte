@@ -46,7 +46,7 @@
   import MiddleEllipsis from "./activity-table/MiddleEllipsis.svelte";
   import SourceCell from "./activity-table/SourceCell.svelte";
   import ExportDialog from "./activity-table/ExportDialog.svelte";
-  import { buildActivityMarkdown, formatDrafted, formatPerRound } from "../lib/activityExport";
+  import { buildActivityMarkdown, formatDrafted, formatPerRound, acceptanceRate, formatAcceptance } from "../lib/activityExport";
   import { elementToPngBlob } from "../lib/tableImage";
   import { formatDuration, formatSpeed, formatRelativeTime } from "../lib/format";
   import { formatBytes, liveElapsedMs, requestHeader, sessionID } from "../lib/inflight";
@@ -130,6 +130,7 @@
       { id: "draft_acc_per_round", label: "Accepted/Round", defaultVisible: false },
       { id: "draft_per_round", label: "Drafted/Round", defaultVisible: false },
       { id: "prompt_speed", label: "Prefill", defaultVisible: true },
+      { id: "acceptance_rate", label: "Draft/MTP acceptance", defaultVisible: true },
       { id: "gen_speed", label: "Decode", defaultVisible: true },
       { id: "duration", label: "Duration", defaultVisible: true },
       { id: "capture", label: "Capture", defaultVisible: true },
@@ -495,6 +496,15 @@
           }),
         cell: ({ row }) =>
           formatPerRound(row.original.tokens.draft_tokens, row.original.tokens.draft_rounds),
+      },
+      {
+        id: "acceptance_rate",
+        accessorFn: (row) => acceptanceRate(row.tokens.draft_tokens, row.tokens.draft_acc_tokens),
+        header: () => renderComponent(HeaderLabel, {
+          label: "Draft/MTP acceptance",
+          tooltip: "Accepted / drafted tokens, including lookup drafts. Response counters take precedence over log fallback.",
+        }),
+        cell: ({ row }) => formatAcceptance(row.original.tokens.draft_tokens, row.original.tokens.draft_acc_tokens),
       },
       {
         id: "prompt_speed",

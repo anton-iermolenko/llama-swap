@@ -4,6 +4,7 @@
   import * as Dialog from "$lib/components/ui/dialog/index.js";
   import * as Tabs from "$lib/components/ui/tabs/index.js";
   import { copyText } from "../lib/clipboard";
+  import { formatAcceptance } from "../lib/activityExport";
   import {
     formatAbsoluteTime,
     formatDuration,
@@ -227,6 +228,7 @@
     if (t.draft_acc_tokens > 0)
       rows.push(["Draft accepted", t.draft_acc_tokens.toLocaleString()]);
     rows.push(["Prefill speed", formatSpeed(t.prompt_per_second)]);
+    if (t.draft_tokens > 0) rows.push(["Draft/MTP acceptance", formatAcceptance(t.draft_tokens, t.draft_acc_tokens)]);
     rows.push(["Decode speed", formatSpeed(t.tokens_per_second)]);
     return rows;
   });

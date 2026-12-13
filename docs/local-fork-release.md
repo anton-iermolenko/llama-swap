@@ -18,6 +18,15 @@ This build combines custom features based on upstream main at
   exact prefill/decode timings in both OpenAI and Anthropic responses. The
   [derived QEngine 2.0.0 vision image](../docker/qengine/README.md) exposes those
   existing timings for every model.
+- Optional request metrics from server logs: editable `models.*.logMetrics`
+  regexes fill missing prefill/decode speeds and overall draft acceptance while
+  preserving native response metrics. Stock ninfer-all uses one completion line;
+  QEngine uses its completion plus an acceptance line, leaving ambiguous
+  concurrent acceptance unknown. See the [log metrics guide](kb/guides/operations/log-metrics.md)
+  for editable configuration examples.
+- Activity charts: retain histograms with an All/models quick filter and click
+  a bar for a single-axis dot view. Exact values remain inspectable on hover;
+  older operations fade. Charts use compact data for up to 5,000 recent chats.
 
 The `local-main` branch integrates these changes. The two feature branches
 remain independent and do not contain this distribution workflow.

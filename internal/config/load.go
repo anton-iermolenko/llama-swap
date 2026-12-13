@@ -143,6 +143,11 @@ func LoadConfigFromReader(r io.Reader) (Config, error) {
 
 	for _, modelId := range modelIds {
 		modelConfig := config.Models[modelId]
+		if modelConfig.LogMetrics != nil {
+			if err := modelConfig.LogMetrics.Validate(); err != nil {
+				return Config{}, fmt.Errorf("model %s: %w", modelId, err)
+			}
+		}
 		if err := modelConfig.ProxyHeaders.Validate(); err != nil {
 			return Config{}, fmt.Errorf("model %s: %w", modelId, err)
 		}

@@ -33,6 +33,10 @@ type ActivityRepository interface {
 	// Timestamp is replaced with the current time.
 	Insert(ctx context.Context, entry ActivityLogEntry) (ActivityLogEntry, error)
 
+	// EnrichMetrics updates the existing row after delayed log correlation.
+	// Missing or pruned rows are never recreated.
+	EnrichMetrics(ctx context.Context, id int, tokens TokenMetrics) (ActivityLogEntry, error)
+
 	// List returns one page of entries matching the query, newest first
 	// unless the query says otherwise. Page and Limit are normalized with
 	// ActivityQuery.WithDefaults before use.

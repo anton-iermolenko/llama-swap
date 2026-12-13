@@ -43,6 +43,9 @@ export interface StreamUsage {
   /** Time spent processing the non-cached part of the prompt. */
   prompt_ms?: number;
   completion_ms?: number;
+  /** Prefer server rates: its decode clock may count token intervals. */
+  prompt_per_second?: number;
+  completion_per_second?: number;
   /** Speculative decoding / MTP: tokens proposed by the draft, and accepted. */
   draft_tokens?: number;
   draft_accepted?: number;
@@ -271,6 +274,16 @@ function parseUsageObject(usage: unknown): StreamUsage | undefined {
   return out;
 }
 
+function parseMessagesUsage(usage: unknown): StreamUsage | undefined {
+  const out = parseUsageObject(usage);
+  if (out?.prompt_tokens !== undefined) {
+    const u = usage as Record<string, unknown>;
+    // Anthropic counts exclude both cache reads and writes.
+    out.prompt_tokens += (asNumber(u.cache_read_input_tokens) ?? 0) + (asNumber(u.cache_creation_input_tokens) ?? 0);
+  }
+  return out;
+}
+
 /**
  * Reads llama.cpp's `timings` object. Its `prompt_n` counts only the tokens
  * actually processed, so the whole prompt is that plus `cache_n`.
@@ -284,6 +297,8 @@ function parseTimingsObject(timings: unknown): StreamUsage | undefined {
   const predictedN = asNumber(t.predicted_n);
   const promptMs = asNumber(t.prompt_ms);
   const predictedMs = asNumber(t.predicted_ms);
+  const promptRate = asNumber(t.prompt_per_second);
+  const predictedRate = asNumber(t.predicted_per_second);
   const draftN = asNumber(t.draft_n);
   const draftAccepted = asNumber(t.draft_n_accepted);
   if (promptN !== undefined) out.prompt_tokens = promptN + (cacheN ?? 0);
@@ -291,6 +306,8 @@ function parseTimingsObject(timings: unknown): StreamUsage | undefined {
   if (predictedN !== undefined) out.completion_tokens = predictedN;
   if (promptMs !== undefined) out.prompt_ms = promptMs;
   if (predictedMs !== undefined) out.completion_ms = predictedMs;
+  if (promptRate !== undefined && promptRate >= 0) out.prompt_per_second = promptRate;
+  if (predictedRate !== undefined && predictedRate >= 0) out.completion_per_second = predictedRate;
   if (draftN !== undefined) out.draft_tokens = draftN;
   if (draftAccepted !== undefined) out.draft_accepted = draftAccepted;
   return Object.keys(out).length ? out : undefined;
@@ -441,7 +458,9 @@ async function* parseMessagesStream(
         // Input tokens arrive on message_start; output tokens and the stop
         // reason on message_delta.
         if (parsed.event === "message_start" || parsed.event === "message_delta") {
-          const usage = parseUsageObject(parsed.event === "message_start" ? json.message?.usage : json.usage);
+          const usageFields = parseMessagesUsage(parsed.event === "message_start" ? json.message?.usage : json.usage);
+          const timingFields = parseTimingsObject(json.timings ?? json.message?.timings);
+          const usage = usageFields || timingFields ? { ...timingFields, ...usageFields } : undefined;
           const finish_reason =
             parsed.event === "message_delta" ? normalizeAnthropicStopReason(json.delta?.stop_reason) : undefined;
           if (usage || finish_reason) yield { content: "", usage, finish_reason, done: false };

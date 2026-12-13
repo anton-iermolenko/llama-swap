@@ -1,0 +1,383 @@
+{
+  "ninfer": {
+    "logs": [
+      "worker-1  | 2026-12-13 16:30:47.696  INFO  req#1 started | anthropic stream | 2 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:30:50.478  INFO  req#2 started | anthropic stream | 2 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:30:52.271  INFO  throughput | 5.0s | prefill 2.01k tok/s (10,073 tok) | decode 11.2 tok/s (56 tok) | running 2 (decode-ready 2) | batch 1.00 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:30:54.104  INFO  req#1 done | anthropic | stop token | prompt 6,764 | output 203 | cache 0 (0.0%) | TTFT 2.7s | total 6.4s | prefill 2.61k tok/s | decode 54.6 tok/s | mtp accepted 112/175 (64.0%) | thinking 165/4,096",
+      "worker-1  | 2026-12-13 16:30:56.076  INFO  req#2 done | anthropic | stop token | prompt 7,739 | output 520 | cache 4,430 (57.2%, shared prefix) | TTFT 1.8s | total 5.6s | prefill 1.98k tok/s | decode 135.3 tok/s | mtp accepted 241/511 (47.2%) | thinking 72/4,096",
+      "worker-1  | 2026-12-13 16:30:57.270  INFO  throughput | 5.0s | decode 133.4 tok/s (667 tok) | running 0 | batch 1.24 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:31:15.500  INFO  req#3 started | anthropic stream | 4 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:15.896  INFO  req#3 done | anthropic | tool calls 1 | prompt 6,982 | output 74 | cache 6,966 (99.8%, private endpoint) | TTFT 132 ms | total 403 ms | prefill 128.8 tok/s | decode 269.4 tok/s | mtp accepted 46/55 (83.6%) | thinking 27/4,096",
+      "worker-1  | 2026-12-13 16:31:17.270  INFO  throughput | 5.0s | prefill 3.2 tok/s (16 tok) | decode 14.8 tok/s (74 tok) | running 0 | batch 1.00 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:31:22.263  INFO  req#4 started | anthropic stream | 4 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:22.270  INFO  throughput | 5.0s | running 1 (prefill 1) | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:31:23.491  INFO  req#4 done | anthropic | stop token | prompt 8,272 | output 234 | cache 8,258 (99.8%, private endpoint) | TTFT 147 ms | total 1.2s | prefill 100.1 tok/s | decode 214.3 tok/s | mtp accepted 116/212 (54.7%) | thinking 32/4,096",
+      "worker-1  | 2026-12-13 16:31:26.901  INFO  req#5 started | anthropic stream | 6 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:27.270  INFO  throughput | 5.0s | prefill 73.0 tok/s (365 tok) | decode 52.0 tok/s (260 tok) | running 1 (decode-ready 1) | batch 1.00 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:31:27.439  INFO  req#5 done | anthropic | tool calls 1 | prompt 7,406 | output 73 | cache 7,055 (95.3%, private endpoint) | TTFT 247 ms | total 546 ms | prefill 1.47k tok/s | decode 240.5 tok/s | mtp accepted 43/58 (74.1%) | thinking 31/4,096",
+      "worker-1  | 2026-12-13 16:31:27.889  INFO  req#6 started | anthropic stream | 8 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:28.618  INFO  req#6 done | anthropic | tool calls 1 | prompt 7,511 | output 161 | cache 7,478 (99.6%, private endpoint) | TTFT 151 ms | total 737 ms | prefill 231.5 tok/s | decode 273.1 tok/s | mtp accepted 100/119 (84.0%) | thinking 112/4,096",
+      "worker-1  | 2026-12-13 16:31:29.126  INFO  req#7 started | anthropic stream | 10 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:29.668  INFO  req#7 done | anthropic | tool calls 1 | prompt 7,703 | output 107 | cache 7,671 (99.6%, private endpoint) | TTFT 152 ms | total 552 ms | prefill 225.5 tok/s | decode 264.9 tok/s | mtp accepted 64/82 (78.0%) | thinking 30/4,096",
+      "worker-1  | 2026-12-13 16:31:30.139  INFO  req#8 started | anthropic stream | 12 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:30.781  INFO  req#8 done | anthropic | tool calls 1 | prompt 8,331 | output 102 | cache 7,809 (93.7%, private endpoint) | TTFT 293 ms | total 653 ms | prefill 1.86k tok/s | decode 280.2 tok/s | mtp accepted 64/73 (87.7%) | thinking 1/4,096",
+      "worker-1  | 2026-12-13 16:31:31.077  INFO  req#9 started | anthropic stream | 14 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:31.718  INFO  req#9 done | anthropic | tool calls 1 | prompt 8,586 | output 129 | cache 8,432 (98.2%, private endpoint) | TTFT 200 ms | total 648 ms | prefill 800.7 tok/s | decode 285.6 tok/s | mtp accepted 82/91 (90.1%) | thinking 1/4,096",
+      "worker-1  | 2026-12-13 16:31:32.270  INFO  throughput | 5.0s | prefill 148.2 tok/s (741 tok) | decode 109.2 tok/s (546 tok) | running 0 | batch 1.00 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:31:32.739  INFO  req#10 started | anthropic stream | 16 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:33.435  INFO  req#10 done | anthropic | tool calls 1 | prompt 9,063 | output 135 | cache 8,714 (96.1%, private endpoint) | TTFT 256 ms | total 705 ms | prefill 1.42k tok/s | decode 298.4 tok/s | mtp accepted 89/92 (96.7%) | thinking 1/4,096",
+      "worker-1  | 2026-12-13 16:31:33.780  INFO  req#11 started | anthropic stream | 18 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:31:35.227  INFO  req#11 done | anthropic | stop token | prompt 9,398 | output 334 | cache 9,197 (97.9%, private endpoint) | TTFT 221 ms | total 1.5s | prefill 955.2 tok/s | decode 269.4 tok/s | mtp accepted 205/253 (81.0%) | thinking 1/4,096",
+      "worker-1  | 2026-12-13 16:31:37.270  INFO  throughput | 5.0s | prefill 110.0 tok/s (550 tok) | decode 93.8 tok/s (469 tok) | running 0 | batch 1.00 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:32:14.116  INFO  req#12 started | anthropic stream | 2 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:32:14.816  INFO  req#12 done | anthropic | tool calls 1 | prompt 6,769 | output 74 | cache 6,745 (99.6%, shared prefix) | TTFT 391 ms | total 705 ms | prefill 193.0 tok/s | decode 233.0 tok/s | mtp accepted 48/50 (96.0%) | thinking 27/4,096",
+      "worker-1  | 2026-12-13 16:32:15.960  INFO  req#13 started | anthropic stream | 4 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:32:16.801  INFO  req#13 done | anthropic | tool calls 2 | prompt 6,933 | output 179 | cache 6,842 (98.7%, private endpoint) | TTFT 162 ms | total 848 ms | prefill 588.7 tok/s | decode 259.5 tok/s | mtp accepted 106/138 (76.8%) | thinking 86/4,096",
+      "worker-1  | 2026-12-13 16:32:17.190  INFO  req#14 started | anthropic stream | 2 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:32:17.231  INFO  req#15 started | anthropic stream | 7 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:32:17.270  INFO  throughput | 5.0s | prefill 23.0 tok/s (115 tok) | decode 50.6 tok/s (253 tok) | running 0 | waiting 1 | batch 1.00 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:32:21.409  INFO  req#15 done | anthropic | tool calls 2 | prompt 7,226 | output 316 | cache 7,111 (98.4%, private endpoint) | TTFT 523 ms | total 4.2s | prefill 396.9 tok/s | decode 86.1 tok/s | mtp accepted 180/267 (67.4%) | thinking 150/4,096",
+      "worker-1  | 2026-12-13 16:32:22.270  INFO  throughput | 5.0s | prefill 26.0 tok/s (130 tok) | decode 143.8 tok/s (719 tok) | running 1 (decode-ready 1) | batch 1.59 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:32:22.387  INFO  req#16 started | anthropic stream | 10 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:32:24.481  INFO  req#16 done | anthropic | tool calls 1 | prompt 8,718 | output 176 | cache 7,541 (86.5%, private endpoint) | TTFT 494 ms | total 2.1s | prefill 2.40k tok/s | decode 109.2 tok/s | mtp accepted 117/120 (97.5%) | thinking 1/4,096",
+      "worker-1  | 2026-12-13 16:32:24.646  INFO  req#14 done | anthropic | stop token | prompt 7,739 | output 591 | cache 7,724 (99.8%, shared prefix) | TTFT 563 ms | total 7.5s | prefill 51.8 tok/s | decode 85.6 tok/s | mtp accepted 272/601 (45.3%) | thinking 32/4,096",
+      "worker-1  | 2026-12-13 16:32:24.703  INFO  req#17 started | anthropic stream | 12 messages | max output 8,000 | thinking template default, budget 4,096 | tools 16",
+      "worker-1  | 2026-12-13 16:32:27.270  INFO  throughput | 5.0s | prefill 623.0 tok/s (3,115 tok) | decode 164.4 tok/s (822 tok) | running 1 (decode-ready 1) | batch 1.23 | host 0.0% (0 us)",
+      "worker-1  | 2026-12-13 16:32:28.606  INFO  req#17 done | anthropic | stop token | prompt 10,831 | output 780 | cache 8,893 (82.1%, private endpoint) | TTFT 862 ms | total 3.9s | prefill 2.26k tok/s | decode 255.9 tok/s | mtp accepted 464/603 (76.9%) | thinking 308/4,096",
+      "worker-1  | 2026-12-13 16:32:32.270  INFO  throughput | 5.0s | decode 64.4 tok/s (322 tok) | running 0 | batch 1.00 | host 0.0% (0 us)"
+    ],
+    "rows": [
+      {
+        "input": 10831,
+        "decode": -1,
+        "output": 780,
+        "cached": 8893,
+        "id": 51,
+        "prefill": -1
+      },
+      {
+        "input": 7739,
+        "decode": -1,
+        "output": 591,
+        "cached": 7724,
+        "id": 49,
+        "prefill": -1
+      },
+      {
+        "input": 8718,
+        "decode": -1,
+        "output": 176,
+        "cached": 7541,
+        "id": 47,
+        "prefill": -1
+      },
+      {
+        "input": 7226,
+        "decode": -1,
+        "output": 316,
+        "cached": 7111,
+        "id": 44,
+        "prefill": -1
+      },
+      {
+        "input": 6933,
+        "decode": -1,
+        "output": 179,
+        "cached": 6842,
+        "id": 39,
+        "prefill": -1
+      },
+      {
+        "input": 6769,
+        "decode": -1,
+        "output": 74,
+        "cached": 6745,
+        "id": 36,
+        "prefill": -1
+      },
+      {
+        "input": 9398,
+        "decode": -1,
+        "output": 334,
+        "cached": 9197,
+        "id": 33,
+        "prefill": -1
+      },
+      {
+        "input": 9063,
+        "decode": -1,
+        "output": 135,
+        "cached": 8714,
+        "id": 30,
+        "prefill": -1
+      },
+      {
+        "input": 8586,
+        "decode": -1,
+        "output": 129,
+        "cached": 8432,
+        "id": 27,
+        "prefill": -1
+      }
+    ]
+  },
+  "qengine": {
+    "logs": [
+      "worker-1  | [chat] slot 0 prompt 6559 (cached 0, prefill 4454 tok/s) | gen 70 @ 202.8 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.46, Accepted throughput: 118.77 tokens/s, Drafted throughput: 179.60 tokens/s, Accepted: 41 tokens, Drafted: 62 tokens, Avg Draft acceptance rate: 66.1% (MTP 37/54, lookup 4/8, 28 steps)",
+      "worker-1  | [stats] prompt eval time =    1472.46 ms /  6559 tokens (    0.22 ms per token,  4454.45 tokens per second)",
+      "worker-1  | [stats]        eval time =     345.21 ms /    70 tokens (    4.93 ms per token,   202.77 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 6548 (cached 0, prefill 8454 tok/s) | gen 853 @ 150.8 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 1.86, Accepted throughput: 69.65 tokens/s, Drafted throughput: 165.10 tokens/s, Accepted: 394 tokens, Drafted: 934 tokens, Avg Draft acceptance rate: 42.2% (MTP 394/910, lookup 0/24, 458 steps)",
+      "worker-1  | [stats] prompt eval time =     774.53 ms /  6548 tokens (    0.12 ms per token,  8454.19 tokens per second)",
+      "worker-1  | [stats]        eval time =    5657.05 ms /   853 tokens (    6.63 ms per token,   150.79 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 7102 (cached 6628, prefill 2391 tok/s) | gen 175 @ 197.0 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.35, Accepted throughput: 112.57 tokens/s, Drafted throughput: 186.86 tokens/s, Accepted: 100 tokens, Drafted: 166 tokens, Avg Draft acceptance rate: 60.2% (MTP 83/142, lookup 17/24, 74 steps)",
+      "worker-1  | [stats] prompt eval time =     198.24 ms /   474 tokens (    0.42 ms per token,  2391.00 tokens per second)",
+      "worker-1  | [stats]        eval time =     888.35 ms /   175 tokens (    5.08 ms per token,   197.00 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 7481 (cached 7276, prefill 834 tok/s) | gen 170 @ 261.2 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 3.25, Accepted throughput: 179.75 tokens/s, Drafted throughput: 279.61 tokens/s, Accepted: 117 tokens, Drafted: 182 tokens, Avg Draft acceptance rate: 64.3% (MTP 65/86, lookup 52/96, 52 steps)",
+      "worker-1  | [stats] prompt eval time =     245.80 ms /   205 tokens (    1.20 ms per token,   834.00 tokens per second)",
+      "worker-1  | [stats]        eval time =     650.90 ms /   170 tokens (    3.83 ms per token,   261.18 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 8325 (cached 7650, prefill 3106 tok/s) | gen 172 @ 607.2 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 10.69, Accepted throughput: 547.17 tokens/s, Drafted throughput: 649.55 tokens/s, Accepted: 155 tokens, Drafted: 184 tokens, Avg Draft acceptance rate: 84.2% (MTP 6/8, lookup 149/176, 16 steps)",
+      "worker-1  | [stats] prompt eval time =     217.34 ms /   675 tokens (    0.32 ms per token,  3105.79 tokens per second)",
+      "worker-1  | [stats]        eval time =     283.27 ms /   172 tokens (    1.65 ms per token,   607.19 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 8925 (cached 8496, prefill 3773 tok/s) | gen 500 @ 186.0 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.17, Accepted throughput: 100.05 tokens/s, Drafted throughput: 186.72 tokens/s, Accepted: 269 tokens, Drafted: 502 tokens, Avg Draft acceptance rate: 53.6% (MTP 259/446, lookup 10/56, 230 steps)",
+      "worker-1  | [stats] prompt eval time =     113.70 ms /   429 tokens (    0.27 ms per token,  3773.03 tokens per second)",
+      "worker-1  | [stats]        eval time =    2688.54 ms /   500 tokens (    5.38 ms per token,   185.97 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 7413 (cached 7400, prefill 415 tok/s) | gen 1252 @ 144.9 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 1.77, Accepted throughput: 62.97 tokens/s, Drafted throughput: 165.07 tokens/s, Accepted: 544 tokens, Drafted: 1426 tokens, Avg Draft acceptance rate: 38.1% (MTP 537/1410, lookup 7/16, 707 steps)",
+      "worker-1  | [stats] prompt eval time =      31.31 ms /    13 tokens (    2.41 ms per token,   415.16 tokens per second)",
+      "worker-1  | [stats]        eval time =    8638.99 ms /  1252 tokens (    6.90 ms per token,   144.92 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 9439 (cached 9424, prefill 456 tok/s) | gen 390 @ 203.2 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.42, Accepted throughput: 118.80 tokens/s, Drafted throughput: 227.18 tokens/s, Accepted: 228 tokens, Drafted: 436 tokens, Avg Draft acceptance rate: 52.3% (MTP 147/292, lookup 81/144, 161 steps)",
+      "worker-1  | [stats] prompt eval time =      32.89 ms /    15 tokens (    2.19 ms per token,   456.11 tokens per second)",
+      "worker-1  | [stats]        eval time =    1919.22 ms /   390 tokens (    4.92 ms per token,   203.21 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 11932 (cached 9828, prefill 6407 tok/s) | gen 234 @ 242.8 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 3.11, Accepted throughput: 163.96 tokens/s, Drafted throughput: 261.51 tokens/s, Accepted: 158 tokens, Drafted: 252 tokens, Avg Draft acceptance rate: 62.7% (MTP 68/132, lookup 90/120, 75 steps)",
+      "worker-1  | [stats] prompt eval time =     328.37 ms /  2104 tokens (    0.16 ms per token,  6407.40 tokens per second)",
+      "worker-1  | [stats]        eval time =     963.63 ms /   234 tokens (    4.12 ms per token,   242.83 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 12442 (cached 12165, prefill 2463 tok/s) | gen 413 @ 136.7 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.53, Accepted throughput: 82.44 tokens/s, Drafted throughput: 135.75 tokens/s, Accepted: 249 tokens, Drafted: 410 tokens, Avg Draft acceptance rate: 60.7% (MTP 161/298, lookup 88/112, 163 steps)",
+      "worker-1  | [stats] prompt eval time =     112.45 ms /   277 tokens (    0.41 ms per token,  2463.27 tokens per second)",
+      "worker-1  | [stats]        eval time =    3020.23 ms /   413 tokens (    7.31 ms per token,   136.74 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 15946 (cached 12854, prefill 6616 tok/s) | gen 1064 @ 124.3 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.28, Accepted throughput: 69.62 tokens/s, Drafted throughput: 117.52 tokens/s, Accepted: 596 tokens, Drafted: 1006 tokens, Avg Draft acceptance rate: 59.2% (MTP 516/910, lookup 80/96, 467 steps)",
+      "worker-1  | [stats] prompt eval time =     467.37 ms /  3092 tokens (    0.15 ms per token,  6615.76 tokens per second)",
+      "worker-1  | [stats]        eval time =    8560.56 ms /  1064 tokens (    8.05 ms per token,   124.29 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 7413 (cached 0, prefill 8537 tok/s) | gen 2006 @ 117.0 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.17, Accepted throughput: 62.91 tokens/s, Drafted throughput: 112.88 tokens/s, Accepted: 1079 tokens, Drafted: 1936 tokens, Avg Draft acceptance rate: 55.7% (MTP 1055/1824, lookup 24/112, 926 steps)",
+      "worker-1  | [stats] prompt eval time =     868.36 ms /  7413 tokens (    0.12 ms per token,  8536.77 tokens per second)",
+      "worker-1  | [stats]        eval time =   17150.49 ms /  2006 tokens (    8.55 ms per token,   116.96 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 9435 (cached 9418, prefill 482 tok/s) | gen 544 @ 106.1 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 1.96, Accepted throughput: 51.89 tokens/s, Drafted throughput: 108.07 tokens/s, Accepted: 266 tokens, Drafted: 554 tokens, Avg Draft acceptance rate: 48.0% (MTP 266/554, lookup 0/0, 277 steps)",
+      "worker-1  | [stats] prompt eval time =      35.28 ms /    17 tokens (    2.08 ms per token,   481.84 tokens per second)",
+      "worker-1  | [stats]        eval time =    5126.41 ms /   544 tokens (    9.42 ms per token,   106.12 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 18916 (cached 17009, prefill 6017 tok/s) | gen 3555 @ 201.5 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.83, Accepted throughput: 130.23 tokens/s, Drafted throughput: 198.34 tokens/s, Accepted: 2298 tokens, Drafted: 3500 tokens, Avg Draft acceptance rate: 65.7% (MTP 1324/2082, lookup 974/1418, 1256 steps)",
+      "worker-1  | [stats] prompt eval time =     316.96 ms /  1907 tokens (    0.17 ms per token,  6016.51 tokens per second)",
+      "worker-1  | [stats]        eval time =   17646.31 ms /  3555 tokens (    4.96 ms per token,   201.46 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 22487 (cached 22470, prefill 796 tok/s) | gen 490 @ 170.6 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.00, Accepted throughput: 85.32 tokens/s, Drafted throughput: 184.57 tokens/s, Accepted: 245 tokens, Drafted: 530 tokens, Avg Draft acceptance rate: 46.2% (MTP 242/474, lookup 3/56, 244 steps)",
+      "worker-1  | [stats] prompt eval time =      21.35 ms /    17 tokens (    1.26 ms per token,   796.20 tokens per second)",
+      "worker-1  | [stats]        eval time =    2871.56 ms /   490 tokens (    5.86 ms per token,   170.64 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 6554 (cached 0, prefill 7380 tok/s) | gen 1146 @ 90.1 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 1.77, Accepted throughput: 39.16 tokens/s, Drafted throughput: 102.22 tokens/s, Accepted: 498 tokens, Drafted: 1300 tokens, Avg Draft acceptance rate: 38.3% (MTP 495/1292, lookup 3/8, 647 steps)",
+      "worker-1  | [stats] prompt eval time =     888.04 ms /  6554 tokens (    0.14 ms per token,  7380.27 tokens per second)",
+      "worker-1  | [stats]        eval time =   12718.21 ms /  1146 tokens (   11.10 ms per token,    90.11 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 6552 (cached 0, prefill 5994 tok/s) | gen 1091 @ 96.1 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 1.82, Accepted throughput: 43.34 tokens/s, Drafted throughput: 105.89 tokens/s, Accepted: 492 tokens, Drafted: 1202 tokens, Avg Draft acceptance rate: 40.9% (MTP 488/1194, lookup 4/8, 598 steps)",
+      "worker-1  | [stats] prompt eval time =    1093.09 ms /  6552 tokens (    0.17 ms per token,  5994.04 tokens per second)",
+      "worker-1  | [stats]        eval time =   11351.19 ms /  1091 tokens (   10.40 ms per token,    96.11 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 7744 (cached 7699, prefill 797 tok/s) | gen 44 @ 186.9 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 3.58, Accepted throughput: 131.71 tokens/s, Drafted throughput: 178.44 tokens/s, Accepted: 31 tokens, Drafted: 42 tokens, Avg Draft acceptance rate: 73.8% (MTP 14/18, lookup 17/24, 12 steps)",
+      "worker-1  | [stats] prompt eval time =      56.44 ms /    45 tokens (    1.25 ms per token,   797.36 tokens per second)",
+      "worker-1  | [stats]        eval time =     235.37 ms /    44 tokens (    5.35 ms per token,   186.94 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 7689 (cached 7642, prefill 1222 tok/s) | gen 46 @ 228.1 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 3.75, Accepted throughput: 163.63 tokens/s, Drafted throughput: 238.01 tokens/s, Accepted: 33 tokens, Drafted: 48 tokens, Avg Draft acceptance rate: 68.8% (MTP 12/16, lookup 21/32, 12 steps)",
+      "worker-1  | [stats] prompt eval time =      38.45 ms /    47 tokens (    0.82 ms per token,  1222.40 tokens per second)",
+      "worker-1  | [stats]        eval time =     201.67 ms /    46 tokens (    4.38 ms per token,   228.10 tokens per second)",
+      "worker-1  | [chat] slot 0 prompt 7910 (cached 7734, prefill 530 tok/s) | gen 176 @ 113.7 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.11, Accepted throughput: 59.41 tokens/s, Drafted throughput: 107.20 tokens/s, Accepted: 92 tokens, Drafted: 166 tokens, Avg Draft acceptance rate: 55.4% (MTP 92/166, lookup 0/0, 83 steps)",
+      "worker-1  | [stats] prompt eval time =     332.21 ms /   176 tokens (    1.89 ms per token,   529.79 tokens per second)",
+      "worker-1  | [stats]        eval time =    1548.45 ms /   176 tokens (    8.80 ms per token,   113.66 tokens per second)",
+      "worker-1  | [chat] slot 1 prompt 7948 (cached 7787, prefill 792 tok/s) | gen 214 @ 113.8 tok/s | stop",
+      "worker-1  | [stats] SpecDecoding metrics: Mean acceptance length: 2.11, Accepted throughput: 59.55 tokens/s, Drafted throughput: 113.79 tokens/s, Accepted: 112 tokens, Drafted: 214 tokens, Avg Draft acceptance rate: 52.3% (MTP 112/198, lookup 0/16, 101 steps)",
+      "worker-1  | [stats] prompt eval time =     203.38 ms /   161 tokens (    1.26 ms per token,   791.63 tokens per second)",
+      "worker-1  | [stats]        eval time =    1880.62 ms /   214 tokens (    8.79 ms per token,   113.79 tokens per second)"
+    ],
+    "rows": [
+      {
+        "input": 7948,
+        "decode": 113.79,
+        "output": 214,
+        "cached": 7787,
+        "id": 72,
+        "prefill": 791.63
+      },
+      {
+        "input": 7910,
+        "decode": 113.66,
+        "output": 176,
+        "cached": 7734,
+        "id": 71,
+        "prefill": 529.79
+      },
+      {
+        "input": 7689,
+        "decode": 228.1,
+        "output": 46,
+        "cached": 7642,
+        "id": 70,
+        "prefill": 1222.4
+      },
+      {
+        "input": 7744,
+        "decode": 186.94,
+        "output": 44,
+        "cached": 7699,
+        "id": 69,
+        "prefill": 797.36
+      },
+      {
+        "input": 6552,
+        "decode": 96.11,
+        "output": 1091,
+        "cached": -1,
+        "id": 68,
+        "prefill": 5994.04
+      },
+      {
+        "input": 6554,
+        "decode": 90.11,
+        "output": 1146,
+        "cached": -1,
+        "id": 67,
+        "prefill": 7380.27
+      },
+      {
+        "input": 22487,
+        "decode": 170.64,
+        "output": 490,
+        "cached": 22470,
+        "id": 66,
+        "prefill": 796.2
+      },
+      {
+        "input": 18916,
+        "decode": 201.46,
+        "output": 3555,
+        "cached": 17009,
+        "id": 65,
+        "prefill": 6016.51
+      },
+      {
+        "input": 9435,
+        "decode": 106.12,
+        "output": 544,
+        "cached": 9418,
+        "id": 64,
+        "prefill": 481.84
+      },
+      {
+        "input": 7413,
+        "decode": 116.96,
+        "output": 2006,
+        "cached": -1,
+        "id": 63,
+        "prefill": 8536.77
+      },
+      {
+        "input": 15946,
+        "decode": 124.29,
+        "output": 1064,
+        "cached": 12854,
+        "id": 62,
+        "prefill": 6615.76
+      },
+      {
+        "input": 12442,
+        "decode": 136.74,
+        "output": 413,
+        "cached": 12165,
+        "id": 61,
+        "prefill": 2463.27
+      },
+      {
+        "input": 11932,
+        "decode": 242.83,
+        "output": 234,
+        "cached": 9828,
+        "id": 60,
+        "prefill": 6407.4
+      },
+      {
+        "input": 9439,
+        "decode": 203.21,
+        "output": 390,
+        "cached": 9424,
+        "id": 59,
+        "prefill": 456.11
+      },
+      {
+        "input": 7413,
+        "decode": 144.92,
+        "output": 1252,
+        "cached": 7400,
+        "id": 58,
+        "prefill": 415.16
+      },
+      {
+        "input": 8925,
+        "decode": 185.97,
+        "output": 500,
+        "cached": 8496,
+        "id": 57,
+        "prefill": 3773.03
+      },
+      {
+        "input": 8325,
+        "decode": 607.19,
+        "output": 172,
+        "cached": 7650,
+        "id": 56,
+        "prefill": 3105.79
+      },
+      {
+        "input": 7481,
+        "decode": 261.18,
+        "output": 170,
+        "cached": 7276,
+        "id": 55,
+        "prefill": 834.0
+      },
+      {
+        "input": 7102,
+        "decode": 197.0,
+        "output": 175,
+        "cached": 6628,
+        "id": 54,
+        "prefill": 2391.0
+      },
+      {
+        "input": 6548,
+        "decode": 150.79,
+        "output": 853,
+        "cached": -1,
+        "id": 53,
+        "prefill": 8454.19
+      },
+      {
+        "input": 6559,
+        "decode": 202.77,
+        "output": 70,
+        "cached": -1,
+        "id": 52,
+        "prefill": 4454.45
+      }
+    ]
+  }
+}

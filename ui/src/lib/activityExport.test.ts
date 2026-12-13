@@ -5,10 +5,39 @@ import {
   activityCellText,
   buildActivityMarkdown,
   formatDrafted,
+  acceptanceRate,
+  formatAcceptance,
   summarizeActivity,
   summaryMarkdown,
   toMarkdownTable,
 } from "./activityExport";
+
+describe("draft acceptance", () => {
+  it("uses the overall counters and keeps zero accepted tokens valid", () => {
+    expect(formatAcceptance(4044, 2332)).toBe("57.7%");
+    expect(formatAcceptance(226, 139)).toBe("61.5%");
+    expect(formatAcceptance(100, 0)).toBe("0.0%");
+    expect(acceptanceRate(100, 50)).toBe(50);
+  });
+
+  it("omits absent or invalid counters", () => {
+    for (const [drafted, accepted] of [[0, 0], [-1, -1], [10, -1], [10, 11], [NaN, 5]]) {
+      expect(formatAcceptance(drafted, accepted)).toBe("-");
+      expect(formatDrafted(drafted, accepted)).toBe("-");
+    }
+  });
+
+  it("keeps unknown rows out of the aggregate acceptance rate", () => {
+    const known = entry();
+    known.tokens.draft_tokens = 100;
+    known.tokens.draft_acc_tokens = 50;
+    const unknown = entry();
+    unknown.tokens.draft_tokens = -1;
+    unknown.tokens.draft_acc_tokens = -1;
+    const summary = summarizeActivity([known, unknown]);
+    expect(formatAcceptance(summary.draftTokens, summary.draftAccTokens)).toBe("50.0%");
+  });
+});
 
 function entry(overrides: Partial<ActivityLogEntry> = {}): ActivityLogEntry {
   return {

@@ -110,6 +110,7 @@ var activitySortKeys = []string{
 	"prompt",
 	"generated",
 	"drafted",
+	"acceptance_rate",
 	"draft_acc_per_round",
 	"draft_per_round",
 	"prompt_speed",
@@ -153,16 +154,33 @@ func TotalPages(total, limit int) int {
 // ActivityStatsQuery narrows a Stats call. An empty Model matches all models.
 type ActivityStatsQuery struct {
 	Model string
+	// Recent requests compact chart points instead of historical histograms.
+	Recent bool
+}
+
+const ActivityChartWindow = 5000
+
+// ActivityPoint contains only the fields needed to plot one completed chat.
+type ActivityPoint struct {
+	ID         int       `json:"id"`
+	Timestamp  time.Time `json:"timestamp"`
+	Model      string    `json:"model"`
+	Prefill    float64   `json:"prefill"`
+	Decode     float64   `json:"decode"`
+	Acceptance float64   `json:"acceptance"`
 }
 
 // ActivityStats are aggregate totals and speed histograms over activity rows.
 type ActivityStats struct {
-	TotalRequests       int            `json:"total_requests"`
-	TotalInputTokens    int            `json:"total_input_tokens"`
-	TotalOutputTokens   int            `json:"total_output_tokens"`
-	TotalCacheTokens    int            `json:"total_cache_tokens"`
-	PromptHistogram     *HistogramData `json:"prompt_histogram"`
-	GenerationHistogram *HistogramData `json:"gen_histogram"`
+	TotalRequests       int             `json:"total_requests"`
+	TotalInputTokens    int             `json:"total_input_tokens"`
+	TotalOutputTokens   int             `json:"total_output_tokens"`
+	TotalCacheTokens    int             `json:"total_cache_tokens"`
+	PromptHistogram     *HistogramData  `json:"prompt_histogram"`
+	GenerationHistogram *HistogramData  `json:"gen_histogram"`
+	AcceptanceHistogram *HistogramData  `json:"acceptance_histogram"`
+	Recent              []ActivityPoint `json:"recent,omitempty"`
+	ChartWindow         int             `json:"chart_window,omitempty"`
 }
 
 // HistogramData is a binned distribution with percentile summaries.

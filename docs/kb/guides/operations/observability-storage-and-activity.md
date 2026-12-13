@@ -4,7 +4,7 @@ summary: Use logs, metrics, captures and the Activity view to diagnose requests 
 category: guides
 tags: [operations, logs, metrics, activity, captures, stdout, http, realtime, websocket]
 config_keys: [logLevel, logToStdout, metricsMaxInMemory, captureBuffer, store.path, store.persistCaptures]
-updated: 2026-11-03
+updated: 2026-12-13
 ---
 
 # Observability, storage and Activity
@@ -20,6 +20,25 @@ logToStdout: "proxy,http"
 metricsMaxInMemory: 1000
 captureBuffer: 100
 ```
+
+## Activity chart details
+
+The prefill, decode and draft acceptance histograms use up to the newest 5,000
+successful chat operations retained in the store. Use **Chart model** to select
+a model found in that window, or **All models**. This filter applies to charts;
+the table keeps its own filters and the total counters keep their existing scope.
+
+Click a histogram bar to inspect its operations as dots on a single value axis.
+The newest dots are opaque and older dots fade; vertical lanes just separate
+similar values (within roughly ±6 tokens/second for speed charts). Hover a dot
+for its exact value, model, operation ID and time. Focus the plot and use arrow
+keys to inspect individual operations even when dense dots overlap. **Back**
+returns to the histogram. No points are averaged or removed when packing dots.
+
+The 5,000-operation chart window does not increase retention. For an in-memory
+store, `metricsMaxInMemory` still limits available rows. Captures and request
+bodies are not fetched for charts; `GET /api/metrics/stats?recent=true` returns
+only compact point data alongside the existing total counters.
 
 ## Hipfire request metrics
 

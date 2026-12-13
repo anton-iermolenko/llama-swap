@@ -6,9 +6,20 @@ import { formatAbsoluteTime, formatDuration, formatSpeed } from "./format";
 
 /** Format a draft acceptance rate as "p% (accepted/drafted)". */
 export function formatDrafted(drafted: number, accepted: number): string {
-  return drafted > 0
+  return acceptanceRate(drafted, accepted) >= 0
     ? ((accepted * 100) / drafted).toFixed(1) + "% (" + accepted + "/" + drafted + ")"
     : "-";
+}
+
+/** Overall speculative acceptance, including lookup drafts when reported. */
+export function acceptanceRate(drafted: number, accepted: number): number {
+  return Number.isFinite(drafted) && Number.isFinite(accepted) && drafted > 0 && accepted >= 0 && accepted <= drafted
+    ? (accepted * 100) / drafted : -1;
+}
+
+export function formatAcceptance(drafted: number, accepted: number): string {
+  const rate = acceptanceRate(drafted, accepted);
+  return rate >= 0 ? `${rate.toFixed(1)}%` : "-";
 }
 
 /**
@@ -98,8 +109,11 @@ export function summarizeActivity(rows: ActivityLogEntry[]): ActivitySummary {
     summary.cacheTokens += row.tokens.cache_tokens;
     summary.inputTokens += row.tokens.input_tokens;
     summary.outputTokens += row.tokens.output_tokens;
-    summary.draftTokens += row.tokens.draft_tokens;
-    summary.draftAccTokens += row.tokens.draft_acc_tokens;
+    // Keep the acceptance numerator and denominator over the same reported rows.
+    if (acceptanceRate(row.tokens.draft_tokens, row.tokens.draft_acc_tokens) >= 0) {
+      summary.draftTokens += row.tokens.draft_tokens;
+      summary.draftAccTokens += row.tokens.draft_acc_tokens;
+    }
     // Per-round ratios must use token totals from the same rows as the round
     // count: rows that never reported rounds would add tokens to the numerator
     // without ever adding a round to the denominator.
@@ -162,6 +176,8 @@ export function activityCellText(row: ActivityLogEntry, columnId: string): strin
       return row.tokens.output_tokens.toLocaleString();
     case "drafted":
       return formatDrafted(row.tokens.draft_tokens, row.tokens.draft_acc_tokens);
+    case "acceptance_rate":
+      return formatAcceptance(row.tokens.draft_tokens, row.tokens.draft_acc_tokens);
     case "draft_acc_per_round":
       return formatPerRound(row.tokens.draft_acc_tokens, row.tokens.draft_rounds);
     case "draft_per_round":

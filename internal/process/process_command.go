@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ import (
 	"github.com/mostlygeek/llama-swap/internal/capcompat"
 	"github.com/mostlygeek/llama-swap/internal/config"
 	"github.com/mostlygeek/llama-swap/internal/event"
+	"github.com/mostlygeek/llama-swap/internal/logmetrics"
 	"github.com/mostlygeek/llama-swap/internal/logmon"
 	"github.com/mostlygeek/llama-swap/internal/swaputil"
 )
@@ -112,6 +114,7 @@ type ProcessCommand struct {
 	parentCtx context.Context
 
 	processLogger *logmon.Monitor
+	logMetrics    *logmetrics.Tracker
 	proxyLogger   *logmon.Monitor
 
 	// waitDelay is assigned to cmd.WaitDelay when starting the upstream
@@ -151,7 +154,16 @@ func New(
 	processLogger *logmon.Monitor,
 	proxyLogger *logmon.Monitor,
 ) (*ProcessCommand, error) {
+	var tracker *logmetrics.Tracker
+	if conf.LogMetrics != nil {
+		var err error
+		tracker, err = logmetrics.New(*conf.LogMetrics)
+		if err != nil {
+			return nil, err
+		}
+	}
 	p := &ProcessCommand{
+		logMetrics:    tracker,
 		id:            id,
 		config:        conf,
 		parentCtx:     parentCtx,
@@ -536,6 +548,11 @@ func (p *ProcessCommand) doStart(startCtx context.Context, healthCheckTimeout ti
 	cmd := exec.CommandContext(cmdCtx, args[0], args[1:]...)
 	cmd.Stderr = p.processLogger
 	cmd.Stdout = p.processLogger
+	if p.logMetrics != nil {
+		p.logMetrics.Reset()
+		cmd.Stdout = io.MultiWriter(p.processLogger, p.logMetrics.Writer())
+		cmd.Stderr = io.MultiWriter(p.processLogger, p.logMetrics.Writer())
+	}
 	cmd.Env = append(cmd.Environ(), p.config.Env...)
 	cmd.Cancel = func() error { return p.sendStopSignal(cmd) }
 	cmd.WaitDelay = p.waitDelay
@@ -934,6 +951,7 @@ func (p *ProcessCommand) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.inflight.Add(1)
+	logmetrics.Attach(r.Context(), p.logMetrics)
 	defer func() {
 		p.lastUse.Store(time.Now().UnixNano())
 		p.inflight.Add(-1)

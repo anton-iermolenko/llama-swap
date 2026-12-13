@@ -77,6 +77,26 @@ describe("generationStats", () => {
     });
   });
 
+  it("preserves ninfer's reported rates including zero for one generated token", () => {
+    const t = startTracking(0);
+    trackChunk(t, text("a"), 100);
+    trackChunk(t, {
+      content: "",
+      usage: {
+        prompt_tokens: 8192, cached_tokens: 4096, prompt_ms: 83,
+        completion_tokens: 129, completion_ms: 1140,
+        prompt_per_second: 49349.39759036145, completion_per_second: 112.28070175438596,
+      },
+      done: false,
+    }, 2000);
+    const stats = currentStats(t, 2000, false);
+    expect(stats.prompt.perSecond).toBe(49349.39759036145);
+    expect(stats.generation.perSecond).toBe(112.28070175438596);
+
+    trackChunk(t, { content: "", usage: { completion_tokens: 1, completion_ms: 20, completion_per_second: 0 }, done: false }, 2100);
+    expect(currentStats(t, 2100, false).generation.perSecond).toBe(0);
+  });
+
   it("measures prompt throughput over the non-cached tokens only", () => {
     const t = startTracking(0);
     trackChunk(t, text("a"), 100);

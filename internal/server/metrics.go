@@ -6,6 +6,7 @@ import (
 	"compress/flate"
 	"compress/gzip"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/mostlygeek/llama-swap/internal/event"
 	"github.com/mostlygeek/llama-swap/internal/hint"
+	"github.com/mostlygeek/llama-swap/internal/logmetrics"
 	"github.com/mostlygeek/llama-swap/internal/logmon"
 	"github.com/mostlygeek/llama-swap/internal/server/usage"
 	"github.com/mostlygeek/llama-swap/internal/store"
@@ -56,10 +58,16 @@ type metricsMonitor struct {
 	// pruneCh wakes the prune goroutine. It holds one pending request, so
 	// many captures written while a prune runs cause one more prune, not
 	// one each. Nil when captures are disabled.
-	pruneCh   chan struct{}
-	pruneStop context.CancelFunc
-	pruneDone chan struct{}
-	closeOnce sync.Once
+	pruneCh     chan struct{}
+	pruneStop   context.CancelFunc
+	pruneDone   chan struct{}
+	closeOnce   sync.Once
+	updatesMu   sync.Mutex
+	updatesWG   sync.WaitGroup
+	updatesCtx  context.Context
+	updatesStop context.CancelFunc
+	updateSlots chan struct{}
+	closing     bool
 }
 
 // capturePruneTimeout bounds one background prune. A prune after
@@ -77,6 +85,8 @@ func newMetricsMonitor(logger *logmon.Monitor, maxMetrics int, captureBufferMB i
 		maxMetrics:     maxMetrics,
 		enableCaptures: captureBufferMB > 0,
 	}
+	mm.updatesCtx, mm.updatesStop = context.WithCancel(context.Background())
+	mm.updateSlots = make(chan struct{}, 128)
 	if captureBufferMB > 0 {
 		mm.maxCaptureBytes = int64(captureBufferMB) * 1024 * 1024
 		mm.startCapturePruner()
@@ -200,11 +210,17 @@ func (mp *metricsMonitor) debugf(format string, args ...any) {
 	}
 }
 
-// Close stops the capture prune goroutine, cancelling a prune in progress,
-// and waits for it to exit so the store can be closed after it. It is safe to
-// call more than once.
+// Close cancels pending log matches and capture pruning, then waits for their
+// store operations to finish. It is safe to call more than once.
 func (mp *metricsMonitor) Close() error {
 	mp.closeOnce.Do(func() {
+		mp.updatesMu.Lock()
+		mp.closing = true
+		if mp.updatesStop != nil {
+			mp.updatesStop()
+		}
+		mp.updatesMu.Unlock()
+		mp.updatesWG.Wait()
 		if mp.pruneStop != nil {
 			mp.pruneStop()
 			<-mp.pruneDone
@@ -251,7 +267,11 @@ func (mp *metricsMonitor) newEntry(modelID string, task hint.Task, r *http.Reque
 		RespContentType: recorder.Header().Get("Content-Type"),
 		RespStatusCode:  recorder.Status(),
 		DurationMs:      int(time.Since(recorder.StartTime()).Milliseconds()),
-		Tokens:          TokenMetrics{ReasoningTokens: -1},
+		Tokens: TokenMetrics{
+			ReasoningTokens: -1, CachedTokens: -1, DraftTokens: -1,
+			DraftAccTokens: -1, DraftRounds: -1,
+			PromptPerSecond: -1, TokensPerSecond: -1,
+		},
 	}
 	tm.Src = activitySource(r)
 
@@ -356,6 +376,12 @@ func (mp *metricsMonitor) record(modelID string, task hint.Task, r *http.Request
 	} else if u.Found {
 		tm.Tokens = u.Tokens
 		tm.DurationMs = u.DurationMs
+		if logmetrics.Apply(r.Context(), &tm.Tokens) {
+			if tm.Metadata == nil {
+				tm.Metadata = map[string]string{}
+			}
+			tm.Metadata["metrics_fallback"] = "logs"
+		}
 	}
 
 	tm.CaptureID = mp.newCaptureID(tm.Timestamp)
@@ -366,6 +392,43 @@ func (mp *metricsMonitor) record(modelID string, task hint.Task, r *http.Request
 	tm = stored
 	tm.HasCapture = mp.storeCapture(tm, r, recorder, cf, reqBody, reqHeaders, body)
 	mp.emitMetric(tm)
+	if retry := logmetrics.Pending(r.Context()); retry != nil {
+		mp.enrichFromLogs(tm.ID, retry)
+	}
+}
+
+func (mp *metricsMonitor) enrichFromLogs(id int, retry func(context.Context) (TokenMetrics, bool)) {
+	mp.updatesMu.Lock()
+	defer mp.updatesMu.Unlock()
+	if mp.closing || mp.updateSlots == nil {
+		return
+	}
+	select {
+	case mp.updateSlots <- struct{}{}:
+	default:
+		return
+	}
+	mp.updatesWG.Add(1)
+	go func() {
+		defer mp.updatesWG.Done()
+		defer func() { <-mp.updateSlots }()
+		tokens, changed := retry(mp.updatesCtx)
+		if !changed {
+			return
+		}
+		ctx, cancel := context.WithTimeout(mp.updatesCtx, 5*time.Second)
+		defer cancel()
+		row, err := mp.store.Activity().EnrichMetrics(ctx, id, tokens)
+		if err != nil {
+			if !errors.Is(err, context.Canceled) && !errors.Is(err, sql.ErrNoRows) {
+				mp.warnf("failed to enrich activity metrics: %v", err)
+			}
+			return
+		}
+		rows := []ActivityLogEntry{row}
+		mp.overlayCaptureState(rows)
+		mp.emitMetric(rows[0])
+	}()
 }
 
 // storeCapture assembles a ReqRespCapture for the stored activity row tm,

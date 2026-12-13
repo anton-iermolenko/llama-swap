@@ -535,6 +535,36 @@ func TestServer_APIMetricsStats(t *testing.T) {
 	}
 }
 
+func TestServer_APIMetricsRecentPoints(t *testing.T) {
+	s := newTestServer(newStubRouter(nil, ""), newStubRouter(nil, ""))
+	for _, entry := range []ActivityLogEntry{
+		{Model: "m1", Task: "chat", RespStatusCode: 200, Tokens: TokenMetrics{PromptPerSecond: 3927.38, TokensPerSecond: 236.23, DraftTokens: 4044, DraftAccTokens: 2332}},
+		{Model: "m2", Task: "token_count", RespStatusCode: 200},
+	} {
+		if _, ok := s.metrics.queueMetrics(entry); !ok {
+			t.Fatal("queueMetrics failed")
+		}
+	}
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/metrics/stats?recent=true", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d", w.Code)
+	}
+	var stats store.ActivityStats
+	if err := json.Unmarshal(w.Body.Bytes(), &stats); err != nil {
+		t.Fatal(err)
+	}
+	if len(stats.Recent) != 1 || stats.ChartWindow != 5000 {
+		t.Fatalf("chart window = %+v", stats)
+	}
+	if stats.Recent[0].Model != "m1" || stats.Recent[0].Decode != 236.23 {
+		t.Fatalf("point = %+v", stats.Recent[0])
+	}
+	if stats.PromptHistogram != nil {
+		t.Fatal("recent mode should not scan historical histograms")
+	}
+}
+
 func TestServer_APICancelInflight(t *testing.T) {
 	s := newTestServer(newStubRouter(nil, ""), newStubRouter(nil, ""))
 	ctx, cancel := context.WithCancel(context.Background())

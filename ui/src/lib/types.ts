@@ -227,6 +227,18 @@ export interface ActivityStatsData {
   total_cache_tokens: number;
   prompt_histogram: HistogramData | null;
   gen_histogram: HistogramData | null;
+  acceptance_histogram?: HistogramData | null;
+  recent?: ActivityPoint[];
+  chart_window?: number;
+}
+
+export interface ActivityPoint {
+  id: number;
+  timestamp: string;
+  model: string;
+  prefill: number;
+  decode: number;
+  acceptance: number;
 }
 
 export interface VersionInfo {

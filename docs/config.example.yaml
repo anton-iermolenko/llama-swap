@@ -447,6 +447,11 @@ selectors:
 # - the model's ID is available in the ${MODEL_ID} macro, also available in macros defined above
 # - below are examples of the all the settings a model can have
 models:
+  # Per-model optional log fallback for response metrics missing from server APIs.
+  # logMetrics:
+  #   patterns:
+  #     - 'done prompt=(?P<input_tokens>[\d,]+) output=(?P<output_tokens>[\d,]+) prefill=(?P<prompt_per_second>[\d.]+) decode=(?P<tokens_per_second>[\d.]+)'
+  # See docs/log-metrics.example.yaml for editable ninfer-all and QEngine regexes.
   # keys are the model names used in API requests
   "gpt-oss-120b":
     # macros: a dictionary of string substitutions specific to this model

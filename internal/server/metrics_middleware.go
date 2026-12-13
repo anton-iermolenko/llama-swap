@@ -8,6 +8,7 @@ import (
 	"github.com/mostlygeek/llama-swap/internal/chain"
 	"github.com/mostlygeek/llama-swap/internal/config"
 	"github.com/mostlygeek/llama-swap/internal/hint"
+	"github.com/mostlygeek/llama-swap/internal/logmetrics"
 	"github.com/mostlygeek/llama-swap/internal/swaputil"
 )
 
@@ -82,6 +83,11 @@ func CreateMetricsMiddleware(mm *metricsMonitor, cfg config.Config) chain.Middle
 			// The router or peer proxy fills the hint in while dispatching:
 			// where the request went and what kind of server answered it.
 			ctx, _ := hint.New(r.Context())
+			if task == hint.TaskChat {
+				var logRequest *logmetrics.Request
+				ctx, logRequest = logmetrics.WithRequest(ctx)
+				defer logRequest.Close()
+			}
 			r = r.WithContext(ctx)
 
 			recorder := newBodyCopier(w)

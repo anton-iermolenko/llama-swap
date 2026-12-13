@@ -443,6 +443,7 @@ export async function refreshPeer(peerID: string): Promise<PeerStatus> {
 
 export async function getActivityStats(model?: string): Promise<ActivityStatsData> {
   const query = new URLSearchParams();
+  query.set("recent", "true");
   if (model) query.set("model", model);
   const url = query.size > 0 ? `/api/metrics/stats?${query}` : "/api/metrics/stats";
 

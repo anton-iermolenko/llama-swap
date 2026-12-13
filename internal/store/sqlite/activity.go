@@ -35,6 +35,7 @@ var activitySortColumns = map[string]string{
 	"prompt":            "input_tokens",
 	"generated":         "output_tokens",
 	"drafted":           "draft_tokens",
+	"acceptance_rate":   "CASE WHEN draft_tokens > 0 AND draft_acc_tokens >= 0 AND draft_acc_tokens <= draft_tokens THEN 100.0 * draft_acc_tokens / draft_tokens ELSE -1 END",
 	// Computed sort keys: the per-round columns sort by the true ratio
 	// (count / rounds); rows without a reported round count (rounds <= 0)
 	// sort as 0, the same value the UI shows as a dash.
@@ -93,6 +94,20 @@ func (r *activityRepository) Insert(ctx context.Context, entry store.ActivityLog
 	}
 	entry.ID = int(id)
 	return entry, nil
+}
+
+func (r *activityRepository) EnrichMetrics(ctx context.Context, id int, tokens store.TokenMetrics) (store.ActivityLogEntry, error) {
+	return scanActivity(r.db.QueryRowContext(ctx, `
+		UPDATE activity SET draft_tokens = ?, draft_acc_tokens = ?,
+			prompt_per_second = ?, tokens_per_second = ?,
+			metadata_json = json_set(CASE WHEN metadata_json = '' THEN '{}' ELSE metadata_json END, '$.metrics_fallback', 'logs')
+		WHERE id = ?
+		RETURNING id, ts_created, src, model_id, req_path, resp_content_type, resp_status_code,
+			cache_tokens, draft_tokens, draft_acc_tokens, draft_rounds, input_tokens, output_tokens,
+			prompt_per_second, tokens_per_second, duration_ms, error_msg, metadata_json,
+			task, route, peer_id, reasoning_tokens, capture_id`,
+		tokens.DraftTokens, tokens.DraftAccTokens,
+		tokens.PromptPerSecond, tokens.TokensPerSecond, id))
 }
 
 func (r *activityRepository) List(ctx context.Context, query store.ActivityQuery) (store.ActivityPage, error) {
@@ -159,37 +174,75 @@ func (r *activityRepository) Stats(ctx context.Context, query store.ActivityStat
 	if err := row.Scan(&stats.TotalRequests, &stats.TotalInputTokens, &stats.TotalOutputTokens, &stats.TotalCacheTokens); err != nil {
 		return store.ActivityStats{}, fmt.Errorf("activity stats: %w", err)
 	}
+	if query.Recent {
+		stats.ChartWindow = store.ActivityChartWindow
+		points, err := r.recentPoints(ctx, where, args)
+		stats.Recent = points
+		return stats, err
+	}
 
-	promptValues, genValues, err := r.speedValues(ctx, where, args)
+	promptValues, genValues, acceptanceValues, err := r.speedValues(ctx, where, args)
 	if err != nil {
 		return store.ActivityStats{}, err
 	}
 	stats.PromptHistogram = store.NewHistogram(promptValues)
 	stats.GenerationHistogram = store.NewHistogram(genValues)
+	stats.AcceptanceHistogram = store.NewHistogram(acceptanceValues)
 	return stats, nil
 }
 
-// speedValues reads both histogram source columns in a single scan. Zero
-// values mean the speed was not reported and are excluded per column. No
-// ORDER BY: store.NewHistogram sorts the values itself.
-func (r *activityRepository) speedValues(ctx context.Context, where string, args []any) (prompt, gen []float64, err error) {
+func (r *activityRepository) recentPoints(ctx context.Context, where string, args []any) ([]store.ActivityPoint, error) {
+	if where == "" {
+		where = " WHERE "
+	} else {
+		where += " AND "
+	}
+	rows, err := r.db.QueryContext(ctx, `SELECT id, ts_created, model_id, prompt_per_second, tokens_per_second,
+		CASE WHEN draft_tokens > 0 AND draft_acc_tokens >= 0 AND draft_acc_tokens <= draft_tokens
+		THEN 100.0 * draft_acc_tokens / draft_tokens ELSE -1 END
+		FROM activity`+where+`task = 'chat' AND resp_status_code = 200 ORDER BY id DESC LIMIT ?`, append(args, store.ActivityChartWindow)...)
+	if err != nil {
+		return nil, fmt.Errorf("activity chart: %w", err)
+	}
+	defer rows.Close()
+	points := make([]store.ActivityPoint, 0)
+	for rows.Next() {
+		var p store.ActivityPoint
+		var ts int64
+		if err := rows.Scan(&p.ID, &ts, &p.Model, &p.Prefill, &p.Decode, &p.Acceptance); err != nil {
+			return nil, fmt.Errorf("activity chart row: %w", err)
+		}
+		p.Timestamp = time.Unix(ts, 0)
+		points = append(points, p)
+	}
+	return points, rows.Err()
+}
+
+// speedValues reads speeds and valid draft counter pairs in a single scan.
+// Acceptance includes valid zero percentages; absent or inconsistent pairs
+// are excluded. NewHistogram sorts the values itself.
+func (r *activityRepository) speedValues(ctx context.Context, where string, args []any) (prompt, gen, acceptance []float64, err error) {
 	filter := where
 	if filter == "" {
-		filter = ` WHERE prompt_per_second > 0 OR tokens_per_second > 0`
+		filter = ` WHERE prompt_per_second > 0 OR tokens_per_second > 0 OR draft_tokens > 0`
 	} else {
-		filter += ` AND (prompt_per_second > 0 OR tokens_per_second > 0)`
+		filter += ` AND (prompt_per_second > 0 OR tokens_per_second > 0 OR draft_tokens > 0)`
 	}
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT prompt_per_second, tokens_per_second FROM activity`+filter, args...)
+		`SELECT prompt_per_second, tokens_per_second, draft_tokens, draft_acc_tokens FROM activity`+filter, args...)
 	if err != nil {
-		return nil, nil, fmt.Errorf("activity histogram: %w", err)
+		return nil, nil, nil, fmt.Errorf("activity histogram: %w", err)
 	}
 	defer rows.Close()
 
 	for rows.Next() {
 		var promptValue, genValue float64
-		if err := rows.Scan(&promptValue, &genValue); err != nil {
-			return nil, nil, fmt.Errorf("activity histogram row: %w", err)
+		var drafted, accepted int
+		if err := rows.Scan(&promptValue, &genValue, &drafted, &accepted); err != nil {
+			return nil, nil, nil, fmt.Errorf("activity histogram row: %w", err)
+		}
+		if drafted > 0 && accepted >= 0 && accepted <= drafted {
+			acceptance = append(acceptance, 100*float64(accepted)/float64(drafted))
 		}
 		if promptValue > 0 {
 			prompt = append(prompt, promptValue)
@@ -198,7 +251,7 @@ func (r *activityRepository) speedValues(ctx context.Context, where string, args
 			gen = append(gen, genValue)
 		}
 	}
-	return prompt, gen, rows.Err()
+	return prompt, gen, acceptance, rows.Err()
 }
 
 func (r *activityRepository) Prune(ctx context.Context, maxRows int) error {

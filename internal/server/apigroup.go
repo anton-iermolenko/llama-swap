@@ -240,10 +240,11 @@ func (s *Server) handleAPIActivity(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(page)
 }
 
-// handleAPIActivityStats serves aggregate activity statistics and histograms.
+// handleAPIActivityStats serves totals with histograms or recent chart points.
 func (s *Server) handleAPIActivityStats(w http.ResponseWriter, r *http.Request) {
 	stats, err := s.store.Activity().Stats(r.Context(), store.ActivityStatsQuery{
-		Model: strings.TrimSpace(r.URL.Query().Get("model")),
+		Model:  strings.TrimSpace(r.URL.Query().Get("model")),
+		Recent: r.URL.Query().Get("recent") == "true",
 	})
 	if err != nil {
 		swaputil.SendResponse(w, r, http.StatusInternalServerError, "failed to get activity stats")

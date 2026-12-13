@@ -5,10 +5,12 @@
     data,
     unit = "tokens/sec",
     colorClass = "text-blue-500 dark:text-blue-400",
+    onBinClick,
   }: {
     data: HistogramData;
     unit?: string;
     colorClass?: string;
+    onBinClick: (index: number) => void;
   } = $props();
 
   const height = 250;
@@ -22,7 +24,7 @@
   let range = $derived(data.max - data.min);
 
   function getXPosition(value: number): number {
-    return padding.left + ((value - data.min) / range) * chartWidth;
+    return padding.left + (range > 0 ? (value - data.min) / range : 0.5) * chartWidth;
   }
 </script>
 
@@ -75,7 +77,11 @@
       {@const y = height - padding.bottom - barHeight}
       {@const binStart = data.min + i * data.binSize}
       {@const binEnd = binStart + data.binSize}
-      <g>
+      <g role="button" tabindex={count > 0 ? 0 : -1}
+        aria-label={`${binStart.toFixed(2)}–${binEnd.toFixed(2)} ${unit}, ${count} operations. Inspect points.`}
+        aria-disabled={count === 0}
+        onclick={() => { if (count > 0) onBinClick(i); }}
+        onkeydown={event => { if (count > 0 && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onBinClick(i); } }}>
         <rect
           {x}
           {y}
@@ -85,7 +91,7 @@
           opacity="0.6"
           class="{colorClass} hover:opacity-90 transition-opacity cursor-pointer"
         />
-        <title>{`${binStart.toFixed(1)} - ${binEnd.toFixed(1)} ${unit}\nCount: ${count}`}</title>
+        <title>{`${binStart.toFixed(1)} - ${binEnd.toFixed(1)} ${unit}\nCount: ${count}${count > 0 ? "\nClick to inspect operations" : ""}`}</title>
       </g>
     {/each}
 

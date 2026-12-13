@@ -101,6 +101,29 @@ describe("streamChatCompletion", () => {
 describe("stop reasons on the other endpoints", () => {
   const event = (name: string, data: object) => [`event: ${name}`, `data: ${JSON.stringify(data)}`, ""];
 
+  it("reads Messages timing extensions and counts cached prompt tokens once", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([
+      ...event("message_start", { message: { usage: { input_tokens: 20, cache_read_input_tokens: 80 } } }),
+      ...event("message_delta", {
+        delta: { stop_reason: "end_turn" },
+        usage: { input_tokens: 20, cache_read_input_tokens: 80, output_tokens: 10 },
+        timings: {
+          prompt_n: 20, cache_n: 80, prompt_ms: 50, prompt_per_second: 400,
+          predicted_n: 10, predicted_ms: 1000, predicted_per_second: 9,
+          draft_n: 20, draft_n_accepted: 10,
+        },
+      }),
+      ...event("message_stop", {}),
+    ])));
+    const chunks = await collect({ endpoint: "v1/messages" });
+    expect(chunks[0].usage?.prompt_tokens).toBe(100);
+    expect(chunks.find((chunk) => chunk.finish_reason)?.usage).toMatchObject({
+      prompt_tokens: 100, completion_tokens: 10, cached_tokens: 80,
+      prompt_per_second: 400, completion_per_second: 9,
+      draft_tokens: 20, draft_accepted: 10,
+    });
+  });
+
   it("reads usage and a normalized stop reason from an Anthropic stream", async () => {
     vi.stubGlobal(
       "fetch",

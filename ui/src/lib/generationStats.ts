@@ -83,6 +83,7 @@ export function currentStats(tracker: GenerationTracker, now: number, streaming:
   if (prompt.tokens !== undefined) {
     prompt.perSecond = perSecond(prompt.tokens - (usage.cached_tokens ?? 0), prompt.ms);
   }
+  prompt.perSecond = usage.prompt_per_second ?? prompt.perSecond;
 
   const generation: PhaseStats = {
     approxTokens: usage.completion_tokens === undefined,
@@ -98,7 +99,7 @@ export function currentStats(tracker: GenerationTracker, now: number, streaming:
   } else if (firstTokenAt !== undefined) {
     generation.ms = end - firstTokenAt;
   }
-  generation.perSecond = perSecond(generation.tokens, generation.ms);
+  generation.perSecond = usage.completion_per_second ?? perSecond(generation.tokens, generation.ms);
 
   const stats: GenerationStats = { prompt, generation };
   if (usage.cached_tokens !== undefined) stats.cachedTokens = usage.cached_tokens;

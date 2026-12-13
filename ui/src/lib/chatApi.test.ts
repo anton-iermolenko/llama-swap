@@ -78,6 +78,7 @@ describe("parseChatCompletionsLine", () => {
       completion_tokens: 3,
       prompt_ms: 120.5,
       completion_ms: 800,
+      completion_per_second: 5,
     });
   });
 

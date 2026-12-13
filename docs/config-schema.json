@@ -954,6 +954,19 @@
                         "description": "URL where llama-swap routes API requests. If custom port is used in cmd, this must be set."
                     },
                     "proxyHeaders": { "$ref": "#/definitions/proxyHeaders" },
+                    "logMetrics": {
+                        "type": "object",
+                        "description": "Opt-in missing-metric fallback from this process's stdout/stderr. Matches completed chat summaries by unique whole-prompt, output and available cache counts, including concurrent operations.",
+                        "additionalProperties": false,
+                        "properties": {
+                            "patterns": {
+                                "type": "array", "minItems": 1, "maxItems": 16,
+                                "items": { "type": "string", "maxLength": 4096 },
+                                "description": "Go RE2 expressions supplied entirely in config.yaml. A completion summary must capture input_tokens and output_tokens together; an optional acceptance-only pattern captures draft_tokens and draft_acc_tokens, with an optional request_id. Detailed timing fragments are not supported."
+                            }
+                        },
+                        "required": ["patterns"]
+                    },
                     "aliases": {
                         "type": "array",
                         "items": {
