@@ -42,6 +42,25 @@ The tap is at https://github.com/anton-iermolenko/homebrew-repack. Release asset
 cover Linux and macOS on AMD64 and ARM64 and include the embedded UI and source
 reference. Each release contains `SHA256SUMS`.
 
+## Run a fork release
+
+Only the manual `local-release` workflow is active in this fork. Upstream CI,
+scheduled container builds and other publishing workflows are retained under
+`.github/upstream-workflows/`, where GitHub does not execute them. Branch and tag
+pushes do not start builds.
+
+After enabling Actions, open
+[local-release](https://github.com/anton-iermolenko/llama-swap/actions/workflows/local-release.yml),
+choose **Run workflow**, leave the workflow branch at `local-main`, and enter
+the existing release tag. For the metrics and chart build, use `v280-local.2`
+(the default input). The workflow validates that tag before starting its four
+Linux/macOS builds and publishes their archives with `SHA256SUMS`.
+
+The tag selects the source to package; the workflow branch selects the release
+instructions. An older existing tag can therefore be built using the current
+fork-only workflow without moving or recreating the tag. Homebrew is updated
+separately after the release has been verified.
+
 ## Standalone Docker image
 
 The [custom release Dockerfile](../docker/local.Dockerfile) packages the same

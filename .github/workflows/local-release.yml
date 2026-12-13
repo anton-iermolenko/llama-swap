@@ -1,25 +1,50 @@
 name: local-release
 
 on:
-  push:
-    tags: ["v*-local.*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing custom release tag, for example v277-local.1
+        description: Existing fork release tag to package
         required: true
         type: string
+        default: v280-local.2
 
 permissions:
   contents: read
 
 env:
-  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  RELEASE_TAG: ${{ inputs.tag }}
+
+concurrency:
+  group: fork-release-${{ inputs.tag }}
+  cancel-in-progress: false
 
 jobs:
-  build:
+  validate:
     if: github.repository == 'anton-iermolenko/llama-swap'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Validate existing fork release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+-local\.[0-9]+$ ]]; then
+            echo "::error::Expected an existing fork release tag such as v280-local.2"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --silent
+          printf 'tag=%s\n' "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: validate
+    if: github.repository == 'anton-iermolenko/llama-swap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +53,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           fetch-depth: 0
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
         with:
           go-version-file: go.mod
@@ -66,14 +91,16 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: build
+    needs: [validate, build]
+    if: github.repository == 'anton-iermolenko/llama-swap'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
       - uses: actions/download-artifact@v4
         with:
           path: release
