@@ -39,13 +39,13 @@ Production rollout is a separate step.
   `usage.output_tokens_details.thinking_tokens` and standard OpenAI reasoning
   counters in JSON and streams. Explicit API values, including zero, win over
   logs; unavailable counts remain unknown. The updated
-  [log-metrics examples](log-metrics.example.yaml) add optional ninfer-all and
+  [log-metrics examples](https://github.com/anton-iermolenko/llama-swap/blob/v284-local.2/docs/log-metrics.example.yaml) add optional ninfer-all and
   QEngine thinking captures. Copy those patterns into your config to enable the
   fallback; upgrading does not rewrite existing configuration.
 - Compatibility review: Seppia v0.8.0 Chat Completions provides reasoning counts
   and native prefill/decode timings. Responses provides reasoning only; Messages
   provides neither metric. Stock llama.cpp also omits a separate reasoning
-  counter. See the [source audit](development/thinking-metrics.md), including
+  counter. See the [source audit](https://github.com/anton-iermolenko/llama-swap/blob/v284-local.2/docs/development/thinking-metrics.md), including
   template-aware prompt counting. No Seppia log regex is added in this revision.
 
 The `local-main` branch integrates these changes. The two feature branches
