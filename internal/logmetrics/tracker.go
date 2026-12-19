@@ -25,12 +25,13 @@ type report struct {
 
 // Tracker is private to one managed process. Reports never cross model boundaries.
 type Tracker struct {
-	mu       sync.Mutex
-	patterns []*regexp.Regexp
-	seq      uint64
-	reports  []*report
-	active   map[*ticket]struct{}
-	group    *requestGroup
+	mu        sync.Mutex
+	patterns  []*regexp.Regexp
+	reasoning bool
+	seq       uint64
+	reports   []*report
+	active    map[*ticket]struct{}
+	group     *requestGroup
 }
 
 // Keep identities of overlapping HTTP operations until their group drains,
@@ -46,7 +47,11 @@ func New(c Config) (*Tracker, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Tracker{patterns: patterns, active: map[*ticket]struct{}{}}, nil
+	t := &Tracker{patterns: patterns, active: map[*ticket]struct{}{}}
+	for _, pattern := range patterns {
+		t.reasoning = t.reasoning || pattern.SubexpIndex("reasoning_tokens") >= 0
+	}
+	return t, nil
 }
 
 // Reset discards partial lines and summaries when the upstream restarts.
@@ -262,7 +267,8 @@ func Apply(ctx context.Context, tokens *store.TokenMetrics) bool {
 	s.t.mu.Lock()
 	s.tokens, s.known = *tokens, true
 	s.t.mu.Unlock()
-	if tokens.PromptPerSecond >= 0 && tokens.TokensPerSecond >= 0 && tokens.DraftTokens >= 0 && tokens.DraftAccTokens >= 0 {
+	if tokens.PromptPerSecond >= 0 && tokens.TokensPerSecond >= 0 && tokens.DraftTokens >= 0 && tokens.DraftAccTokens >= 0 &&
+		(!s.t.reasoning || tokens.ReasoningTokens >= 0) {
 		s.t.mu.Lock()
 		s.finished = true
 		s.t.mu.Unlock()
@@ -379,6 +385,10 @@ func matchesOperation(candidate *report, operation *ticket) bool {
 
 func merge(tokens *store.TokenMetrics, values map[string]float64) bool {
 	changed := false
+	if reasoning, ok := values["reasoning_tokens"]; ok && tokens.ReasoningTokens < 0 && reasoning >= 0 && reasoning <= float64(tokens.OutputTokens) {
+		tokens.ReasoningTokens = int(reasoning)
+		changed = true
+	}
 	for name, dst := range map[string]*float64{"prompt_per_second": &tokens.PromptPerSecond, "tokens_per_second": &tokens.TokensPerSecond} {
 		if value, ok := values[name]; ok && *dst < 0 {
 			*dst = value

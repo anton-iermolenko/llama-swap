@@ -1,6 +1,6 @@
 # Custom llama-swap distribution
 
-This v284-local.1 distribution combines the custom features with upstream's stable
+This v284-local.2 distribution combines the custom features with upstream's stable
 v284 release at `d2439962c0be43213592e2645692cf770bff4864`.
 GitHub's manual release workflow builds the tagged source for Linux and macOS.
 Production rollout is a separate step.
@@ -35,11 +35,30 @@ Production rollout is a separate step.
 - Activity filtering: **Table > Filters > Hide zero-token requests** is on by
   default. It hides rows with both Prompt = 0 and Generated = 0 before pagination.
   Toggle it off to show those rows; the preference persists in this browser.
+- Thinking metrics: read ninfer-all's Messages
+  `usage.output_tokens_details.thinking_tokens` and standard OpenAI reasoning
+  counters in JSON and streams. Explicit API values, including zero, win over
+  logs; unavailable counts remain unknown. The updated
+  [log-metrics examples](log-metrics.example.yaml) add optional ninfer-all and
+  QEngine thinking captures. Copy those patterns into your config to enable the
+  fallback; upgrading does not rewrite existing configuration.
+- Compatibility review: Seppia v0.8.0 Chat Completions provides reasoning counts
+  and native prefill/decode timings. Responses provides reasoning only; Messages
+  provides neither metric. Stock llama.cpp also omits a separate reasoning
+  counter. See the [source audit](development/thinking-metrics.md), including
+  template-aware prompt counting. No Seppia log regex is added in this revision.
 
 The `local-main` branch integrates these changes. The two feature branches
 remain independent and do not contain this distribution workflow.
 
-## Local validation
+## Validation
+
+For v284-local.2, focused metrics, persistence, token-count forwarding and
+knowledge-base regression checks passed. The full local race run was not
+completed before publication. GitHub's release workflow builds the tagged
+source for all four target platforms.
+
+The following validation applies to the v284-local.1 baseline:
 
 Validated December 19, 2026 with Go 1.27.3 and Node 22 in Docker:
 
@@ -117,7 +136,7 @@ pushes do not start builds.
 Open
 [local-release](https://github.com/anton-iermolenko/llama-swap/actions/workflows/local-release.yml),
 choose **Run workflow**, leave the workflow branch at `local-main`, and enter
-the existing release tag. For this release, enter `v284-local.1` explicitly.
+the existing release tag. For this release, enter `v284-local.2` explicitly.
 The workflow validates that tag before starting its four
 Linux/macOS builds and publishes their archives with `SHA256SUMS`.
 

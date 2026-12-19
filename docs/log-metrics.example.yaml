@@ -8,12 +8,12 @@ models:
     proxy: http://127.0.0.1:8081
     logMetrics:
       patterns:
-        - 'req#(?P<request_id>\d+) done \|.*?\| prompt (?P<input_tokens>[\d,]+) \| output (?P<output_tokens>[\d,]+) \| cache (?P<cache_tokens>[\d,]+).*?\| prefill (?P<prompt_per_second>[\d.]+k?) tok/s \| decode (?P<tokens_per_second>[\d.]+k?) tok/s(?: \| mtp accepted (?P<draft_acc_tokens>[\d,]+)/(?P<draft_tokens>[\d,]+))?'
+        - 'req#(?P<request_id>\d+) done \|.*?\| prompt (?P<input_tokens>[\d,]+) \| output (?P<output_tokens>[\d,]+) \| cache (?P<cache_tokens>[\d,]+).*?\| prefill (?P<prompt_per_second>[\d.]+k?) tok/s \| decode (?P<tokens_per_second>[\d.]+k?) tok/s(?: \| mtp accepted (?P<draft_acc_tokens>[\d,]+)/(?P<draft_tokens>[\d,]+))?(?:.*?\| thinking (?P<reasoning_tokens>[\d,]+))?'
   qengine:
     cmd: docker compose -f /config/qengine/compose.yaml up --no-color worker
     cmdStop: docker compose -f /config/qengine/compose.yaml stop worker
     proxy: http://127.0.0.1:8082
     logMetrics:
       patterns:
-        - '\[chat\] slot (?P<request_id>\d+) prompt (?P<input_tokens>[\d,]+) \(cached (?P<cache_tokens>[\d,]+), prefill (?P<prompt_per_second>[\d.]+) tok/s\) \| gen (?P<output_tokens>[\d,]+) @ (?P<tokens_per_second>[\d.]+) tok/s'
+        - '\[(?:chat|messages)\] slot (?P<request_id>\d+) prompt (?P<input_tokens>[\d,]+) \(cached (?P<cache_tokens>[\d,]+)(?: from [^,)]+)?, prefill (?P<prompt_per_second>[\d.]+) tok/s\) \| gen (?P<output_tokens>[\d,]+) @ (?P<tokens_per_second>[\d.]+) tok/s(?:.*?\| think (?P<reasoning_tokens>[\d,]+))?'
         - '\[stats\] SpecDecoding metrics:.*?Accepted: (?P<draft_acc_tokens>[\d,]+) tokens, Drafted: (?P<draft_tokens>[\d,]+) tokens'

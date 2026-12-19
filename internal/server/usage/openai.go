@@ -35,9 +35,7 @@ func readOpenAIUsage(ev gjson.Result, u *apiUsage) {
 				setReported(&u.cached, b.Get("input_token_details.cached_tokens"))
 			}
 		}
-		if !setReported(&u.reasoning, b.Get("completion_tokens_details.reasoning_tokens")) {
-			setReported(&u.reasoning, b.Get("output_tokens_details.reasoning_tokens"))
-		}
+		readReasoningUsage(b, &u.reasoning)
 		if found {
 			u.found = true
 		}

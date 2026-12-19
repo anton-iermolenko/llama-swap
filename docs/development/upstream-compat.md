@@ -131,7 +131,7 @@ real answer.
 | `InputTokens` | Whole prompt, cached tokens included | llama-server `prompt_n` excludes `cache_n`; Anthropic `input_tokens` excludes cache reads and writes |
 | `CachedTokens` | Part of the prompt served from cache | Anthropic cache writes are not cached |
 | `OutputTokens` | All generated tokens, reasoning included | |
-| `ReasoningTokens` | Reasoning share of `OutputTokens` | Anthropic does not report it |
+| `ReasoningTokens` | Reasoning share of `OutputTokens` | Standard Anthropic usage omits it; local servers may supply `output_tokens_details.thinking_tokens` or `reasoning_tokens`. Explicit counts only; never estimate from reasoning text. See [source audit](thinking-metrics.md). |
 | `PromptPerSecond` | Uncached prompt tokens per second of prefill | vLLM's `time_to_first_token_ms` starts at scheduling and excludes queue time |
 | `TokensPerSecond` | Output tokens per second of decode, prefill excluded | vLLM's own `tokens_per_second` includes TTFT; use `mean_itl_ms` |
 | `DraftTokens` / `DraftAccTokens` | Speculative tokens drafted / accepted | Require both counters; kyojin reports accepted + rejected; TensorFold keeps them in a top-level `speculative` object beside `tensorfold` on native servers, inside the block on older ones |

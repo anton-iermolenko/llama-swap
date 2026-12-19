@@ -145,6 +145,7 @@ func TestServer_ServerPassthroughRoutingAndNativeBodies(t *testing.T) {
 	for _, tc := range []struct{ name, method, path, body, contentType, model, upstreamPath string }{
 		{"tokenize", "POST", "/vllm/tokenize", `{ "model": "small", "prompt": "hello", "native": [1,2] }`, "application/json", "small", "/tokenize"},
 		{"v1 tokenize", "POST", "/vllm/v1/tokenize", `{"prompt":"hello"}`, "application/json", "large", "/v1/tokenize"},
+		{"Messages count preserves template inputs", "POST", "/vllm/v1/messages/count_tokens", `{"model":"small","system":"system prompt","messages":[{"role":"user","content":"hello"}],"tools":[{"name":"read","input_schema":{"type":"object"}}],"thinking":{"type":"enabled","budget_tokens":2048}}`, "application/json", "small", "/v1/messages/count_tokens"},
 		{"detokenize", "POST", "/vllm/detokenize", `{"model":"small","tokens":[1,2]}`, "application/json", "small", "/detokenize"},
 		{"v1 detokenize", "POST", "/vllm/v1/detokenize", `{"tokens":[1,2]}`, "application/json", "large", "/v1/detokenize"},
 		{"head health", "HEAD", "/vllm/health", "", "", "large", "/health"},

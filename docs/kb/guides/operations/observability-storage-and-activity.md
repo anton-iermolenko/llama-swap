@@ -4,7 +4,7 @@ summary: Use logs, metrics, captures and the Activity view to diagnose requests 
 category: guides
 tags: [operations, logs, metrics, activity, captures, stdout, http, realtime, websocket]
 config_keys: [logLevel, logToStdout, metricsMaxInMemory, captureBuffer, store.path, store.persistCaptures]
-updated: 2026-12-13
+updated: 2026-12-19
 ---
 
 # Observability, storage and Activity
@@ -50,6 +50,25 @@ The 5,000-operation chart window does not increase retention. For an in-memory
 store, `metricsMaxInMemory` still limits available rows. Captures and request
 bodies are not fetched for charts; `GET /api/metrics/stats?recent=true` returns
 only compact point data alongside the existing total counters.
+
+## Reasoning share of output
+
+The Diagnostics chart uses an explicit reasoning-token count divided by output
+tokens, which already include reasoning. OpenAI reasoning details and local
+Messages `output_tokens_details.thinking_tokens` extensions are supported in
+JSON and final stream usage events. No reasoning text is re-tokenized.
+
+ninfer-all reports that Messages extension. QEngine OpenAI reports standard
+reasoning details when available; its Messages endpoint can use the
+[log fallback](log-metrics.md) when a `think N` completion summary is present.
+Stock llama.cpp's inspected API does not report a separate count, so it remains
+unknown unless a compatible build supplies one. A missing count is not zero.
+Previously stored unknown values are not backfilled by upgrading.
+
+Seppia v0.8.0 Chat Completions already provides reasoning details and native
+prefill/decode timings. Its Responses endpoint provides reasoning details but
+no timings; Messages provides neither separate reasoning counts nor timings.
+Those missing values remain unknown pending a later log fallback.
 
 ## Hipfire request metrics
 

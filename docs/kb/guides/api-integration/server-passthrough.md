@@ -90,3 +90,12 @@ Unknown body media types pass through using query/path routing or the default.
 The configured request-body size limit still applies.
 
 Routes are opt-in. An unconfigured prefix returns 404.
+
+For prompt counting, send the same protocol's messages, tools and thinking
+settings to the selected engine's `/v1/messages/count_tokens` when available.
+The engine applies its inference template; llama-swap does not tokenize the
+messages itself. Raw `/tokenize` alone does not apply a chat template. For a
+raw tokenizer, first render the exact inference prompt with the engine's own
+template operation (such as llama.cpp's `/apply-template`). Counting a converted
+Anthropic request does not automatically guarantee the count for an arbitrary
+OpenAI request using different options or template defaults.

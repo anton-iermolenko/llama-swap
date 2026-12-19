@@ -15,6 +15,7 @@ var fields = map[string]bool{
 	"request_id": true, "input_tokens": true, "output_tokens": true, "cache_tokens": true,
 	"prompt_per_second": true, "tokens_per_second": true, "draft_tokens": true,
 	"draft_acc_tokens": true,
+	"reasoning_tokens": true,
 }
 
 func (c Config) compile() ([]*regexp.Regexp, error) {

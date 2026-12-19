@@ -39,12 +39,13 @@ func TestActivity_DelayedMetricsKeepIdentityAndDoNotRecreatePrunedRows(t *testin
 	ctx := context.Background()
 	entry, err := st.Activity().Insert(ctx, store.ActivityLogEntry{
 		Model: "m", CaptureID: "capture-original", Metadata: map[string]string{"caller": "test"},
-		Tokens: store.TokenMetrics{InputTokens: 7226, OutputTokens: 316, CachedTokens: 7111, DraftRounds: -1, PromptPerSecond: -1, TokensPerSecond: -1, DraftTokens: -1, DraftAccTokens: -1, PromptMs: 290, DecodeMs: 3670, QueueMs: 12, CacheRestoreMs: 30},
+		Tokens: store.TokenMetrics{InputTokens: 7226, OutputTokens: 316, CachedTokens: 7111, ReasoningTokens: -1, DraftRounds: -1, PromptPerSecond: -1, TokensPerSecond: -1, DraftTokens: -1, DraftAccTokens: -1, PromptMs: 290, DecodeMs: 3670, QueueMs: 12, CacheRestoreMs: 30},
 	})
 	require.NoError(t, err)
 	tokens := entry.Tokens
 	tokens.PromptPerSecond, tokens.TokensPerSecond = 396.9, 86.1
 	tokens.DraftTokens, tokens.DraftAccTokens = 267, 180
+	tokens.ReasoningTokens = 73
 	updated, err := st.Activity().EnrichMetrics(ctx, entry.ID, tokens)
 	require.NoError(t, err)
 	require.Equal(t, entry.ID, updated.ID)
@@ -54,6 +55,11 @@ func TestActivity_DelayedMetricsKeepIdentityAndDoNotRecreatePrunedRows(t *testin
 	require.Equal(t, "test", updated.Metadata["caller"])
 	require.Equal(t, "logs", updated.Metadata["metrics_fallback"])
 	require.Equal(t, tokens, updated.Tokens)
+	// A later log summary cannot replace an already reported reasoning count.
+	tokens.ReasoningTokens = 100
+	updated, err = st.Activity().EnrichMetrics(ctx, entry.ID, tokens)
+	require.NoError(t, err)
+	require.Equal(t, 73, updated.Tokens.ReasoningTokens)
 	stats, err := st.Activity().Stats(ctx, store.ActivityStatsQuery{})
 	require.NoError(t, err)
 	require.Equal(t, 1, stats.TotalRequests)
@@ -66,4 +72,24 @@ func TestActivity_DelayedMetricsKeepIdentityAndDoNotRecreatePrunedRows(t *testin
 	page, err := st.Activity().List(ctx, store.ActivityQuery{})
 	require.NoError(t, err)
 	require.Equal(t, 1, page.Total)
+}
+
+func TestActivity_ReasoningEnrichmentPreservesReportedZeroAndBounds(t *testing.T) {
+	st, err := New("", "")
+	require.NoError(t, err)
+	defer st.Close()
+	ctx := context.Background()
+	for _, tc := range []struct{ reported, logged, want int }{
+		{-1, 0, 0}, {-1, 73, 73}, {-1, 81, -1}, {-1, -1, -1}, {0, 73, 0}, {17, 73, 17},
+	} {
+		entry, err := st.Activity().Insert(ctx, store.ActivityLogEntry{
+			Model: "m", Tokens: store.TokenMetrics{OutputTokens: 80, ReasoningTokens: tc.reported},
+		})
+		require.NoError(t, err)
+		tokens := entry.Tokens
+		tokens.ReasoningTokens = tc.logged
+		updated, err := st.Activity().EnrichMetrics(ctx, entry.ID, tokens)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, updated.Tokens.ReasoningTokens)
+	}
 }

@@ -26,7 +26,7 @@ const qengineLines = "[chat] slot 0 prompt 30452 (cached 24341, prefill 3927 tok
 	"[stats]        eval time =   15129.21 ms /  3574 tokens (    4.23 ms per token,   236.23 tokens per second)\n"
 
 func unknown(input, output int) store.TokenMetrics {
-	return store.TokenMetrics{InputTokens: input, OutputTokens: output, CachedTokens: -1, PromptPerSecond: -1, TokensPerSecond: -1, DraftTokens: -1, DraftAccTokens: -1, DraftRounds: -1}
+	return store.TokenMetrics{InputTokens: input, OutputTokens: output, CachedTokens: -1, ReasoningTokens: -1, PromptPerSecond: -1, TokensPerSecond: -1, DraftTokens: -1, DraftAccTokens: -1, DraftRounds: -1}
 }
 
 // Test the editable YAML examples themselves so they cannot drift from the parser.
@@ -70,6 +70,40 @@ func TestLogMetrics_Ninfer(t *testing.T) {
 	require.Equal(t, -1, tokens.CachedTokens, "cache counts identify the operation but are not enriched")
 	require.Equal(t, 226, tokens.DraftTokens)
 	require.Equal(t, 139, tokens.DraftAccTokens)
+	require.Equal(t, 73, tokens.ReasoningTokens)
+}
+
+func TestLogMetrics_ReasoningFallback(t *testing.T) {
+	for _, tc := range []struct {
+		name, engine, line string
+		input, output      int
+		reported, want     int
+	}{
+		{"ninfer missing", "ninfer", ninferLine, 7737, 228, -1, 73},
+		{"ninfer API zero wins", "ninfer", ninferLine, 7737, 228, 0, 0},
+		{"ninfer API count wins", "ninfer", ninferLine, 7737, 228, 17, 17},
+		{"ninfer logged zero", "ninfer", strings.Replace(ninferLine, "thinking 73/", "thinking 0/", 1), 7737, 228, -1, 0},
+		{"ninfer invalid count", "ninfer", strings.Replace(ninferLine, "thinking 73/", "thinking 229/", 1), 7737, 228, -1, -1},
+		{"QEngine messages", "qengine", "[messages] slot 0 prompt 100 (cached 40 from slot 1, prefill 240 tok/s) | gen 80 @ 40.0 tok/s | stop | think 45/4096 (request)\n", 100, 80, -1, 45},
+		{"QEngine chat", "qengine", "[chat] slot 0 prompt 100 (cached 40, prefill 240 tok/s) | gen 80 @ 40.0 tok/s | stop | think 45/4096 (request)\n", 100, 80, -1, 45},
+		{"QEngine no count", "qengine", "[messages] slot 0 prompt 100 (cached 40, prefill 240 tok/s) | gen 80 @ 40.0 tok/s | stop\n", 100, 80, -1, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tracker, ctx, _ := tracking(t, tc.engine)
+			_, err := io.WriteString(tracker.Writer(), tc.line)
+			require.NoError(t, err)
+			tokens := unknown(tc.input, tc.output)
+			tokens.ReasoningTokens = tc.reported
+			// Reasoning may be the only missing metric; native timings and
+			// draft counters must not cause an early return before it is read.
+			tokens.PromptPerSecond, tokens.TokensPerSecond = 123, 456
+			tokens.DraftTokens, tokens.DraftAccTokens = 10, 5
+			changed := Apply(ctx, &tokens)
+			require.Equal(t, tc.want != tc.reported, changed)
+			require.Equal(t, tc.want, tokens.ReasoningTokens)
+			require.Equal(t, 123.0, tokens.PromptPerSecond)
+		})
+	}
 }
 
 func TestLogMetrics_QEngineSummaryAndOverallDrafts(t *testing.T) {

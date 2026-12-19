@@ -9,7 +9,7 @@ import (
 )
 
 func TestConfig_LogMetrics(t *testing.T) {
-	for _, value := range []string{`{patterns: ['p=(?P<input_tokens>\d+) o=(?P<output_tokens>\d+)']}`, `{patterns: ['p=(?P<input_tokens>\d+) o=(?P<output_tokens>\d+) speed=(?P<tokens_per_second>[\d.]+)', 'accepted=(?P<draft_acc_tokens>\d+) drafted=(?P<draft_tokens>\d+)']}`} {
+	for _, value := range []string{`{patterns: ['p=(?P<input_tokens>\d+) o=(?P<output_tokens>\d+)']}`, `{patterns: ['p=(?P<input_tokens>\d+) o=(?P<output_tokens>\d+) reason=(?P<reasoning_tokens>\d+)']}`, `{patterns: ['p=(?P<input_tokens>\d+) o=(?P<output_tokens>\d+) speed=(?P<tokens_per_second>[\d.]+)', 'accepted=(?P<draft_acc_tokens>\d+) drafted=(?P<draft_tokens>\d+)']}`} {
 		cfg, err := LoadConfigFromReader(strings.NewReader("models:\n  m:\n    cmd: echo test\n    proxy: http://localhost:8080\n    logMetrics: " + value + "\n"))
 		require.NoError(t, err)
 		require.NotNil(t, cfg.Models["m"].LogMetrics)

@@ -130,6 +130,7 @@ func (r *activityRepository) EnrichMetrics(ctx context.Context, id int, tokens s
 	return scanActivity(r.db.QueryRowContext(ctx, `
 		UPDATE activity SET draft_tokens = ?, draft_acc_tokens = ?,
 			prompt_per_second = ?, tokens_per_second = ?,
+			reasoning_tokens = CASE WHEN reasoning_tokens < 0 AND ? BETWEEN 0 AND output_tokens THEN ? ELSE reasoning_tokens END,
 			metadata_json = json_set(CASE WHEN metadata_json = '' THEN '{}' ELSE metadata_json END, '$.metrics_fallback', 'logs')
 		WHERE id = ?
 		RETURNING id, ts_created, src, model_id, req_path, resp_content_type, resp_status_code,
@@ -138,7 +139,7 @@ func (r *activityRepository) EnrichMetrics(ctx context.Context, id int, tokens s
 			prompt_per_second, tokens_per_second, duration_ms, error_msg, metadata_json,
 			task, route, peer_id, reasoning_tokens, capture_id`,
 		tokens.DraftTokens, tokens.DraftAccTokens,
-		tokens.PromptPerSecond, tokens.TokensPerSecond, id))
+		tokens.PromptPerSecond, tokens.TokensPerSecond, tokens.ReasoningTokens, tokens.ReasoningTokens, id))
 }
 
 func (r *activityRepository) List(ctx context.Context, query store.ActivityQuery) (store.ActivityPage, error) {

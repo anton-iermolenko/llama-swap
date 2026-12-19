@@ -1,16 +1,16 @@
 ---
 title: Fill missing request metrics from server logs
-summary: Parse completed-request summaries from managed stdout and stderr when an inference API omits speeds or speculative counters.
+summary: Fill missing speeds, speculative counters and reasoning-token counts from managed request completion logs.
 category: guides
-tags: [metrics, logs, ninfer, qengine, mtp, speculative]
+tags: [metrics, logs, ninfer, qengine, mtp, speculative, reasoning, thinking]
 config_keys: [models.*.logMetrics, models.*.logMetrics.patterns]
-updated: 2026-12-13
+updated: 2026-12-19
 ---
 
 # Fill missing request metrics from server logs
 
 Enable `logMetrics` on a managed model to fill missing prefill and decode speeds
-and draft acceptance counters for each request. Response values, including zero, take
+and draft acceptance or reasoning-token counters for each request. Response values, including zero, take
 precedence. Activity rows enriched from logs carry `metrics_fallback=logs` in
 metadata. The Draft/MTP acceptance column and histogram use accepted / drafted
 tokens, including lookup drafts when the server includes them.
@@ -23,16 +23,24 @@ models:
     proxy: http://127.0.0.1:8081
     logMetrics:
       patterns:
-        - 'req#(?P<request_id>\d+) done \|.*?\| prompt (?P<input_tokens>[\d,]+) \| output (?P<output_tokens>[\d,]+) \| cache (?P<cache_tokens>[\d,]+).*?\| prefill (?P<prompt_per_second>[\d.]+k?) tok/s \| decode (?P<tokens_per_second>[\d.]+k?) tok/s(?: \| mtp accepted (?P<draft_acc_tokens>[\d,]+)/(?P<draft_tokens>[\d,]+))?'
+        - 'req#(?P<request_id>\d+) done \|.*?\| prompt (?P<input_tokens>[\d,]+) \| output (?P<output_tokens>[\d,]+) \| cache (?P<cache_tokens>[\d,]+).*?\| prefill (?P<prompt_per_second>[\d.]+k?) tok/s \| decode (?P<tokens_per_second>[\d.]+k?) tok/s(?: \| mtp accepted (?P<draft_acc_tokens>[\d,]+)/(?P<draft_tokens>[\d,]+))?(?:.*?\| thinking (?P<reasoning_tokens>[\d,]+))?'
 ```
 
 Every expression is supplied in `config.yaml` and can be edited there. Copy the
 `logMetrics` blocks from [the complete example](../../../log-metrics.example.yaml)
 for ninfer-all and QEngine. Those expressions ignore aggregate `throughput`
-lines. Ninfer-all needs only its `req#... done` line. QEngine uses its `[chat]`
+lines. Ninfer-all needs only its `req#... done` line. QEngine uses its `[chat]` or `[messages]`
 completion for speeds and the following `SpecDecoding metrics` line for overall
 accepted/drafted counters. Detailed prompt-eval and eval timing lines are ignored;
 the rounded summary speeds are sufficient. Use stock engine images.
+
+The examples also capture optional `thinking N/budget` (ninfer-all) and
+`think N/budget` (QEngine) counts as `reasoning_tokens`. Update your existing
+`logMetrics.patterns` to use those captures; upgrading does not rewrite your
+configuration. QEngine suppresses its `think` log note when no budget or forced
+close is involved, so a missing note stays unknown. API reasoning details take
+precedence, including a reported zero. Reasoning counts must not exceed the
+matched request's output tokens. The count is already part of output, not extra.
 
 The command must stream the actual server's stdout/stderr to llama-swap, for
 example foreground `docker run` or `docker compose up`. Detached containers,
@@ -54,7 +62,9 @@ logMetrics:
 
 `input_tokens`, `output_tokens`, and optional `cache_tokens` identify the operation;
 they do not replace API usage. Both draft counters must come from the same source.
-Negative, nonnumeric and invalid paired counters are ignored. Patterns run in their
+Reasoning captures belong to the completion summary containing both input and
+output counts; acceptance-only lines cannot carry them. Negative, nonnumeric
+and invalid paired counters are ignored. Patterns run in their
 configured order. Each HTTP request keeps one Activity row and its existing capture;
 charts aggregate those rows.
 
