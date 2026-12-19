@@ -1,9 +1,9 @@
 # Custom llama-swap distribution
 
-This v284 update candidate combines the custom features with upstream's stable
+This v284-local.1 distribution combines the custom features with upstream's stable
 v284 release at `d2439962c0be43213592e2645692cf770bff4864`.
-It is prepared locally on `codex/llama-swap-v284`; publishing and production
-rollout are separate steps.
+GitHub's manual release workflow builds the tagged source for Linux and macOS.
+Production rollout is a separate step.
 
 - Upstream integration: v281–v284 adds API-key form sign-in, encrypted browser
   sessions, live-reloaded `authFile` keys, per-route grants, reasoning metadata,
@@ -36,15 +36,14 @@ rollout are separate steps.
   default. It hides rows with both Prompt = 0 and Generated = 0 before pagination.
   Toggle it off to show those rows; the preference persists in this browser.
 
-The candidate branch integrates these changes while `local-main` remains on
-the previous release. The two feature branches remain independent and do not
-contain this distribution workflow.
+The `local-main` branch integrates these changes. The two feature branches
+remain independent and do not contain this distribution workflow.
 
 ## Local validation
 
 Validated December 19, 2026 with Go 1.27.3 and Node 22 in Docker:
 
-- Embedded Linux amd64 candidate build passed.
+- Embedded Linux amd64 local build passed.
 - Full Go race suite passed with `GOFLAGS=-p=1 make test-all`.
   An initial concurrent run timed out in the existing config-query memory-guard
   test; that test passed in isolation and in the serialized full suite, with
@@ -59,9 +58,9 @@ Validated December 19, 2026 with Go 1.27.3 and Node 22 in Docker:
   the Vite patch. Four low findings remain in the existing KaTeX dependency
   chain; its coordinated dependency upgrade is outside this update.
 
-The candidate is a local working-tree build, not a published release. Actual
+Release archives are built from the tag by the manual GitHub workflow. Actual
 LastPass extension autofill and the production HTTPS proxy remain rollout
-checks. Build and test output is retained under `build/v284-*` locally.
+checks. Local build and test output is retained under `build/v284-*`.
 
 ## Browser sign-in and LastPass
 
@@ -87,7 +86,7 @@ and matching `model` grants. API clients keep using Bearer or `x-api-key`.
 Neither v284 nor the upstream main snapshot inspected on December 19 provides
 an API-key administration page or a registered-key counter. Named keys, roles
 and hashed keys can be managed in `authFile`, which reloads changes without a
-restart. No UI key-management feature is added by this candidate.
+restart. No UI key-management feature is added by this release.
 
 For rollout, retain the existing configuration, environment, writable data
 directory, TLS/proxy settings and service arguments. Back up the persistent
@@ -115,18 +114,15 @@ scheduled container builds and other publishing workflows are retained under
 `.github/upstream-workflows/`, where GitHub does not execute them. Branch and tag
 pushes do not start builds.
 
-After enabling Actions, open
+Open
 [local-release](https://github.com/anton-iermolenko/llama-swap/actions/workflows/local-release.yml),
 choose **Run workflow**, leave the workflow branch at `local-main`, and enter
-the existing release tag. For the metrics and chart build, use `v280-local.2`
-(the default input). The workflow validates that tag before starting its four
+the existing release tag. For this release, enter `v284-local.1` explicitly.
+The workflow validates that tag before starting its four
 Linux/macOS builds and publishes their archives with `SHA256SUMS`.
 
-For this candidate, first review and merge `codex/llama-swap-v284` into
-`local-main`, then publish a `v284-local.1` tag on the reviewed merge and select
-that tag in the manual workflow. Verify all four archives and checksums before
-updating Homebrew or the Docker release pin. No candidate tag or release is
-published by the local preparation work.
+Verify all four archives and checksums before updating Homebrew or the Docker
+release pin.
 
 The tag selects the source to package; the workflow branch selects the release
 instructions. An older existing tag can therefore be built using the current
