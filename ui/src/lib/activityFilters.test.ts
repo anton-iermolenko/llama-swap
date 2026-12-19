@@ -3,6 +3,7 @@ import {
   activeFilterCount,
   appendActivityFilters,
   emptyActivityFilters,
+  defaultActivityFilters,
   hasActiveFilters,
   normalizeActivityFilters,
   type ActivityFilters,
@@ -19,6 +20,12 @@ function paramsFor(filters: ActivityFilters): URLSearchParams {
 }
 
 describe("emptyActivityFilters", () => {
+  it("hides zero-token rows by default and lets clearing filters show them", () => {
+    expect(defaultActivityFilters().hideZeroTokens).toBe(true);
+    expect(paramsFor(defaultActivityFilters()).get("hide_zero_tokens")).toBe("true");
+    expect(activeFilterCount(defaultActivityFilters())).toBe(1);
+    expect(paramsFor(emptyActivityFilters()).has("hide_zero_tokens")).toBe(false);
+  });
   it("returns a fresh object each call", () => {
     const first = emptyActivityFilters();
     first.minID = "5";
@@ -67,18 +74,18 @@ describe("activeFilterCount", () => {
 });
 
 describe("normalizeActivityFilters", () => {
-  it("falls back to empty for non-objects", () => {
+  it("falls back to defaults for non-objects", () => {
     for (const value of [null, undefined, 42, "nope", true]) {
-      expect(normalizeActivityFilters(value)).toEqual(emptyActivityFilters());
+      expect(normalizeActivityFilters(value)).toEqual(defaultActivityFilters());
     }
   });
 
   it("keeps valid fields and drops wrongly typed ones", () => {
-    expect(normalizeActivityFilters({ minID: "3", maxID: 5 })).toEqual(build({ minID: "3" }));
+    expect(normalizeActivityFilters({ minID: "3", maxID: 5 })).toEqual(build({ minID: "3", hideZeroTokens: true }));
   });
 
   it("ignores unknown keys", () => {
-    expect(normalizeActivityFilters({ minID: "3", userAgent: "x" })).toEqual(build({ minID: "3" }));
+    expect(normalizeActivityFilters({ minID: "3", userAgent: "x" })).toEqual(build({ minID: "3", hideZeroTokens: true }));
   });
 
   // Filters persisted by an earlier build that had a date range and a model
@@ -90,7 +97,13 @@ describe("normalizeActivityFilters", () => {
       models: ["m1", "m2"],
       minID: "2",
     });
-    expect(restored).toEqual(build({ minID: "2" }));
-    expect(paramsFor(restored).toString()).toBe("min_id=2");
+    expect(restored).toEqual(build({ minID: "2", hideZeroTokens: true }));
+    expect(paramsFor(restored).toString()).toBe("min_id=2&hide_zero_tokens=true");
+  });
+
+  it("preserves an explicitly disabled toggle and defaults older preferences to enabled", () => {
+    expect(normalizeActivityFilters({ minID: "4" }).hideZeroTokens).toBe(true);
+    expect(normalizeActivityFilters({ hideZeroTokens: false }).hideZeroTokens).toBe(false);
+    expect(normalizeActivityFilters({ hideZeroTokens: "false" }).hideZeroTokens).toBe(true);
   });
 });

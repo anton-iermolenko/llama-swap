@@ -8,6 +8,7 @@
   import { Label } from "$lib/components/ui/label/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Select from "$lib/components/ui/select/index.js";
+  import * as Switch from "$lib/components/ui/switch/index.js";
 
   const PAGE_SIZES = [10, 25, 50, 100, 250, 500];
 
@@ -58,6 +59,19 @@
         value={filters.maxID}
         onchange={(event) => update({ maxID: event.currentTarget.value })}
       />
+    </div>
+
+    <div class="flex h-8 items-center gap-2">
+      <Switch.Root
+        id="filter-hide-zero-tokens"
+        checked={filters.hideZeroTokens}
+        onCheckedChange={(checked) => update({ hideZeroTokens: checked })}
+        aria-describedby="filter-hide-zero-tokens-help"
+      />
+      <div>
+        <Label for="filter-hide-zero-tokens" class="text-xs">Hide zero-token requests</Label>
+        <p id="filter-hide-zero-tokens-help" class="text-muted-foreground text-xs">Prompt = 0 and Generated = 0</p>
+      </div>
     </div>
 
     <Button

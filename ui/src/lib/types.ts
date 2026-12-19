@@ -73,6 +73,12 @@ export interface TokenMetrics {
   draft_rounds: number;
   input_tokens: number;
   output_tokens: number;
+  /** Server-reported phase durations in ms (-1 unknown). */
+  prompt_ms: number;
+  decode_ms: number;
+  /** Server-side queue wait and KV-cache restore in ms (gufo only, -1 unknown). */
+  queue_ms: number;
+  cache_restore_ms: number;
   prompt_per_second: number;
   tokens_per_second: number;
 }
@@ -210,6 +216,20 @@ export interface APIEventEnvelope {
   data: string;
 }
 
+export type ActivityWindow = "1h" | "12h" | "24h" | "7d" | "30d";
+
+export interface ActivityUsage {
+  requests: number;
+  http_errors: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_tokens: number;
+  timed_input_tokens: number;
+  timed_output_tokens: number;
+  prompt_ms: number;
+  decode_ms: number;
+}
+
 export interface HistogramData {
   bins: number[];
   min: number;
@@ -239,6 +259,64 @@ export interface ActivityPoint {
   prefill: number;
   decode: number;
   acceptance: number;
+}
+
+export interface RecordedActivityModel {
+  id: string;
+  peer_id?: string;
+}
+
+export interface ActivityOverview {
+  start: number;
+  end: number;
+  bucket_seconds: number;
+  buckets: (ActivityUsage & { start: number })[];
+  hourly_tokens?: (ActivityUsage & { start: number })[];
+  models: (ActivityUsage & { model: string })[];
+  recorded_models: RecordedActivityModel[];
+}
+
+export interface ActivityTokenRatio {
+  numerator: number;
+  denominator: number;
+}
+
+export interface ActivityLatency {
+  samples: number;
+  p50_ms: number;
+  p95_ms: number;
+}
+
+export interface ActivityDiagnosticValues {
+  cache: ActivityTokenRatio;
+  draft: ActivityTokenRatio;
+  reasoning: ActivityTokenRatio;
+  latency: ActivityLatency | null;
+}
+
+export interface ActivitySpeed {
+  samples: number;
+  p10: number;
+  p50: number;
+  p90: number;
+}
+
+export interface ActivityStatusGroup {
+  label: string;
+  requests: number;
+  errors: Record<string, number>;
+}
+
+export interface ActivityDiagnostics {
+  start: number;
+  end: number;
+  bucket_seconds: number;
+  buckets: (ActivityDiagnosticValues & { start: number })[];
+  models: (ActivityDiagnosticValues & { model: string })[];
+  prompt_sizes: { min_tokens: number; prefill: ActivitySpeed; decode: ActivitySpeed }[];
+  routes: ActivityStatusGroup[];
+  tasks: ActivityStatusGroup[];
+  recorded_models: RecordedActivityModel[];
 }
 
 export interface VersionInfo {

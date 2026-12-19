@@ -7,6 +7,7 @@ import {
   fetchProfiles,
   fetchTailcatStatus,
   getActivity,
+  getActivityStats,
   getHardware,
   handleAPIEventMessage,
   hasListedModels,
@@ -42,7 +43,7 @@ describe("tailcat api", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => status }));
 
     await expect(fetchTailcatStatus()).resolves.toEqual(status);
-    expect(fetch).toHaveBeenCalledWith("/api/tailcat");
+    expect(fetch).toHaveBeenCalledWith("/api/tailcat", undefined);
     expect(get(tailcatStatus)).toEqual(status);
   });
 
@@ -52,8 +53,23 @@ describe("tailcat api", () => {
 
     await getActivity({ srcPrefix: "tc:", page: 2, limit: 10, sort: "src", order: "asc" });
     expect(fetch).toHaveBeenCalledWith(
-      "/api/metrics/activity?page=2&limit=10&sort=src&order=asc&src_prefix=tc%3A"
+      "/api/metrics/activity?page=2&limit=10&sort=src&order=asc&src_prefix=tc%3A",
+      undefined,
     );
+  });
+});
+
+describe("recent activity metrics", () => {
+  it("keeps the browser auth header and reverse proxy prefix on chart requests", async () => {
+    vi.stubGlobal("window", { location: { pathname: "/prefix/ui/" } });
+    const stats = { recent: [], chart_window: 5000 };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => stats });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getActivityStats("gpu/qwen")).resolves.toEqual(stats);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/prefix/api/metrics/stats?recent=true&model=gpu%2Fqwen");
+    expect(new Headers(init.headers).get("X-Llama-Swap-UI")).toBe("1");
   });
 });
 
@@ -72,7 +88,7 @@ describe("hardware api", () => {
     };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => snapshot }));
     await expect(getHardware()).resolves.toEqual(snapshot);
-    expect(fetch).toHaveBeenCalledWith("/api/hardware");
+    expect(fetch).toHaveBeenCalledWith("/api/hardware", undefined);
   });
 
   it("rejects unavailable hardware", async () => {
@@ -357,7 +373,7 @@ describe("api store event handling", () => {
 
     await fetchPlaygroundModels();
 
-    expect(mockFetch).toHaveBeenCalledWith("/v1/models");
+    expect(mockFetch).toHaveBeenCalledWith("/v1/models", undefined);
     expect(get(playgroundModels).map((model) => model.id)).not.toContain("variant");
     expect(get(playgroundModels).find((model) => model.id === "real")).toMatchObject({
       aliases: ["variant", "alternate"],

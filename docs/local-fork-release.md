@@ -1,12 +1,15 @@
 # Custom llama-swap distribution
 
-This build combines custom features based on upstream main at
-`866f043d94fb95db9a6cd5b83be531af38507229` (current upstream after v280):
+This v284 update candidate combines the custom features with upstream's stable
+v284 release at `d2439962c0be43213592e2645692cf770bff4864`.
+It is prepared locally on `codex/llama-swap-v284`; publishing and production
+rollout are separate steps.
 
-- Upstream integration: v278–v280 plus current fixes, including improved
-  eviction, Unix-socket listening, speculative metrics and the auth hook chain.
-  Existing `apiKeys` configurations remain supported. Custom native routes
-  use the same model permission check as standard inference routes.
+- Upstream integration: v281–v284 adds API-key form sign-in, encrypted browser
+  sessions, live-reloaded `authFile` keys, per-route grants, reasoning metadata,
+  Activity graphs/diagnostics and peer credential isolation. Existing `apiKeys`
+  configurations remain supported. Custom standard routes require `inference`;
+  remaining native routes require `upstream`. Both check model permissions.
 - `codex/upstream-proxy-headers`: managed models and peers accept `proxyHeaders`.
   Headers apply to inference, native passthrough, readiness probes and discovery.
   Peer `apiKey` remains compatible; explicit custom headers take precedence.
@@ -24,12 +27,75 @@ This build combines custom features based on upstream main at
   QEngine uses its completion plus an acceptance line, leaving ambiguous
   concurrent acceptance unknown. See the [log metrics guide](kb/guides/operations/log-metrics.md)
   for editable configuration examples.
-- Activity charts: retain histograms with an All/models quick filter and click
+- Activity charts: **Activity > Recent metrics** retains histograms with an All/models quick filter and click
   a bar for a single-axis dot view. Exact values remain inspectable on hover;
   older operations fade. Charts use compact data for up to 5,000 recent chats.
+- UI build tooling: Vite is pinned to patched 8.3.7, addressing
+  [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+- Activity filtering: **Table > Filters > Hide zero-token requests** is on by
+  default. It hides rows with both Prompt = 0 and Generated = 0 before pagination.
+  Toggle it off to show those rows; the preference persists in this browser.
 
-The `local-main` branch integrates these changes. The two feature branches
-remain independent and do not contain this distribution workflow.
+The candidate branch integrates these changes while `local-main` remains on
+the previous release. The two feature branches remain independent and do not
+contain this distribution workflow.
+
+## Local validation
+
+Validated December 19, 2026 with Go 1.27.3 and Node 22 in Docker:
+
+- Embedded Linux amd64 candidate build passed.
+- Full Go race suite passed with `GOFLAGS=-p=1 make test-all`.
+  An initial concurrent run timed out in the existing config-query memory-guard
+  test; that test passed in isolation and in the serialized full suite, with
+  its guard and timeout unchanged.
+- `make test-dev` Go tests passed, including knowledge-base validation.
+  Optional `staticcheck` was unavailable in the toolchain image.
+- The 500,000-row SQLite load test passed: 712 concurrent inserts averaged
+  6.943 ms, with the slowest taking 30.661 ms alongside 375 reads.
+- UI type checks passed without errors or warnings; all 561 unit tests and
+  the production UI build passed.
+- The dependency audit reports no moderate, high or critical findings after
+  the Vite patch. Four low findings remain in the existing KaTeX dependency
+  chain; its coordinated dependency upgrade is outside this update.
+
+The candidate is a local working-tree build, not a published release. Actual
+LastPass extension autofill and the production HTTPS proxy remain rollout
+checks. Build and test output is retained under `build/v284-*` locally.
+
+## Browser sign-in and LastPass
+
+After rollout, open `https://10.0.0.144:18081/ui/`. The UI serves its sign-in
+form before authentication. Enter the existing llama-swap API key: this is the
+password used by the old Basic-auth prompt; its username was not checked.
+No new auth configuration is needed when `apiKeys` is already set.
+
+Save a LastPass entry for that HTTPS origin with username `llama-swap` and the
+API key as its password. The upstream form supplies `autocomplete="username"`
+and `autocomplete="current-password"`. Autofill with the actual LastPass
+extension still needs verification after deployment.
+
+The browser uses a session cookie, which survives config reloads and becomes
+invalid when the key is revoked or llama-swap restarts. The browser controls
+whether session cookies survive closing and reopening it. The UI does not keep
+the key in localStorage.
+If a browser prompt still appears before the form, check whether the HTTPS
+reverse proxy imposes its own Basic auth; that must be changed at the proxy.
+An `authFile` UI key needs `operator`, and Playground use also needs `inference`
+and matching `model` grants. API clients keep using Bearer or `x-api-key`.
+
+Neither v284 nor the upstream main snapshot inspected on December 19 provides
+an API-key administration page or a registered-key counter. Named keys, roles
+and hashed keys can be managed in `authFile`, which reloads changes without a
+restart. No UI key-management feature is added by this candidate.
+
+For rollout, retain the existing configuration, environment, writable data
+directory, TLS/proxy settings and service arguments. Back up the persistent
+SQLite store with the service stopped before upgrading: v284 adds database
+migrations. To roll back, restore that backup together with the old binary.
+The current Homebrew formula and checksum-pinned Docker recipe continue to
+select previously published releases until a new release is published and its
+real checksums are available.
 
 ## Install
 
@@ -55,6 +121,12 @@ choose **Run workflow**, leave the workflow branch at `local-main`, and enter
 the existing release tag. For the metrics and chart build, use `v280-local.2`
 (the default input). The workflow validates that tag before starting its four
 Linux/macOS builds and publishes their archives with `SHA256SUMS`.
+
+For this candidate, first review and merge `codex/llama-swap-v284` into
+`local-main`, then publish a `v284-local.1` tag on the reviewed merge and select
+that tag in the manual workflow. Verify all four archives and checksums before
+updating Homebrew or the Docker release pin. No candidate tag or release is
+published by the local preparation work.
 
 The tag selects the source to package; the workflow branch selects the release
 instructions. An older existing tag can therefore be built using the current
@@ -100,6 +172,5 @@ backend request and response schemas while honoring profile pins and selectors
 for explicitly named models. Prefixed JSON and streamed inference responses
 restore client-visible model identifiers in known fields.
 
-Upstream contribution policy requires humans to create and describe issues and
-pull requests. The feature branches are published for review; no upstream issue
-or pull request has been opened by an agent.
+The feature branches are published for review; no upstream issue or pull request
+has been opened for this update.

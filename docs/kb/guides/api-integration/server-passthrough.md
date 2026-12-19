@@ -68,7 +68,12 @@ concurrency, TTL and shutdown behavior. For example, `/vllm/health` or
 returns 409 when the selected model is unloaded. Unprefixed `/health` is a
 non-loading router check.
 Paused inference rejects prefixed requests too. Client authentication applies
-before routing. Streaming, websocket upgrades and cancellation use the existing
+before routing. Standard endpoints such as `/vllm/v1/chat/completions` and
+`/vllm/v1/models` require `inference`; remaining native endpoints such as
+`/vllm/tokenize` and `/vllm/props` require `upstream`. Both require a matching
+`model` grant after aliases, selectors and profile pins resolve. Existing
+`apiKeys` grant full access. A key with only `operator` cannot use these routes.
+Streaming, websocket upgrades and cancellation use the existing
 process proxy; no synthetic loading SSE is inserted into native responses.
 
 Native request and response schemas remain upstream-owned. Native requests

@@ -39,7 +39,7 @@ func TestActivity_DelayedMetricsKeepIdentityAndDoNotRecreatePrunedRows(t *testin
 	ctx := context.Background()
 	entry, err := st.Activity().Insert(ctx, store.ActivityLogEntry{
 		Model: "m", CaptureID: "capture-original", Metadata: map[string]string{"caller": "test"},
-		Tokens: store.TokenMetrics{InputTokens: 7226, OutputTokens: 316, CachedTokens: 7111, DraftRounds: -1, PromptPerSecond: -1, TokensPerSecond: -1, DraftTokens: -1, DraftAccTokens: -1},
+		Tokens: store.TokenMetrics{InputTokens: 7226, OutputTokens: 316, CachedTokens: 7111, DraftRounds: -1, PromptPerSecond: -1, TokensPerSecond: -1, DraftTokens: -1, DraftAccTokens: -1, PromptMs: 290, DecodeMs: 3670, QueueMs: 12, CacheRestoreMs: 30},
 	})
 	require.NoError(t, err)
 	tokens := entry.Tokens

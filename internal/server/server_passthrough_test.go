@@ -90,7 +90,7 @@ func newServerPassthroughTest(t *testing.T) (*Server, *stubRouter) {
 
 func TestServer_ServerPassthroughModelGrants(t *testing.T) {
 	s, local := newServerPassthroughTest(t)
-	s.authHooks = []auth.Hook{&stubHook{decision: auth.Allow, grants: []grant.Grant{grant.Model("small")}}}
+	s.authHooks = []auth.Hook{&stubHook{decision: auth.Allow, grants: []grant.Grant{grant.Inference, grant.Upstream, grant.Model("small")}}}
 	s.routes()
 	local.serveHTTP = func(w http.ResponseWriter, r *http.Request) {
 		data, err := swaputil.FetchContext(r, s.cfg)
@@ -126,7 +126,7 @@ func TestServer_ConfiguredVoicesModelGrants(t *testing.T) {
 	mc := s.cfg.Models["large"]
 	mc.Capabilities.Voices = []string{"alloy"}
 	s.cfg.Models["large"] = mc
-	s.authHooks = []auth.Hook{&stubHook{decision: auth.Allow, grants: []grant.Grant{grant.Model("small")}}}
+	s.authHooks = []auth.Hook{&stubHook{decision: auth.Allow, grants: []grant.Grant{grant.Inference, grant.Model("small")}}}
 	s.routes()
 	for _, path := range []string{"/v1/audio/voices?model=large", "/vllm/v1/audio/voices?model=large-alias"} {
 		w := httptest.NewRecorder()

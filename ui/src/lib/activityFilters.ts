@@ -5,25 +5,31 @@ export interface ActivityFilters {
   // Kept as strings so a cleared number input stays empty rather than 0.
   minID: string;
   maxID: string;
+  hideZeroTokens: boolean;
 }
 
 export function emptyActivityFilters(): ActivityFilters {
-  return { minID: "", maxID: "" };
+  return { minID: "", maxID: "", hideZeroTokens: false };
+}
+
+export function defaultActivityFilters(): ActivityFilters {
+  return { ...emptyActivityFilters(), hideZeroTokens: true };
 }
 
 /**
  * normalizeActivityFilters coerces an unknown value (typically JSON restored
  * from localStorage, possibly written by an older build) into a valid
- * ActivityFilters. Unrecognized or wrongly typed fields fall back to empty.
+ * ActivityFilters. Missing or wrongly typed fields use the current defaults.
  */
 export function normalizeActivityFilters(raw: unknown): ActivityFilters {
-  const filters = emptyActivityFilters();
+  const filters = defaultActivityFilters();
   if (typeof raw !== "object" || raw === null) return filters;
 
   const source = raw as Record<string, unknown>;
   for (const key of ["minID", "maxID"] as const) {
     if (typeof source[key] === "string") filters[key] = source[key] as string;
   }
+  if (typeof source.hideZeroTokens === "boolean") filters.hideZeroTokens = source.hideZeroTokens;
   return filters;
 }
 
@@ -32,6 +38,7 @@ export function activeFilterCount(filters: ActivityFilters): number {
   let count = 0;
   if (filters.minID !== "") count++;
   if (filters.maxID !== "") count++;
+  if (filters.hideZeroTokens) count++;
   return count;
 }
 
@@ -59,4 +66,5 @@ export function appendActivityFilters(query: URLSearchParams, filters: ActivityF
 
   const maxID = toPositiveInt(filters.maxID);
   if (maxID !== null) query.set("max_id", String(maxID));
+  if (filters.hideZeroTokens) query.set("hide_zero_tokens", "true");
 }

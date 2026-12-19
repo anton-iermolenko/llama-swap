@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mostlygeek/llama-swap/internal/auth/grant"
 	"github.com/mostlygeek/llama-swap/internal/chain"
 	"github.com/mostlygeek/llama-swap/internal/config"
 	"github.com/mostlygeek/llama-swap/internal/swaputil"
@@ -50,8 +51,8 @@ func (m nativeServerModel) withRequest(r *http.Request) *http.Request {
 
 // registerServerPassthroughs gives the normal API handlers priority and
 // forwards remaining native routes through the managed process proxy.
-func (s *Server) registerServerPassthroughs(mux, standard *http.ServeMux, auth, concurrency, selectModel chain.Middleware) {
-	middlewares := []chain.Middleware{auth}
+func (s *Server) registerServerPassthroughs(mux, standard *http.ServeMux, rt *routeTable, concurrency, selectModel chain.Middleware) {
+	var middlewares []chain.Middleware
 	if concurrency != nil {
 		middlewares = append(middlewares, concurrency)
 	}
@@ -105,6 +106,10 @@ func (s *Server) registerServerPassthroughs(mux, standard *http.ServeMux, auth, 
 	})
 	for prefix, group := range s.cfg.ServerPassthroughs() {
 		scope := serverScope{prefix: prefix, group: group}
+		nativeHandler := rt.auth(requireGrant(grant.Upstream, s.logs.ProxyLogs, native))
+		// Standard endpoints enforce inference; native endpoints enforce upstream.
+		// Both dispatch through route, which also checks the resolved model grant.
+		rt.access["/"+prefix+"/"] = "inference|upstream"
 		mux.HandleFunc("/"+prefix+"/", func(w http.ResponseWriter, r *http.Request) {
 			pathPrefix := "/" + prefix
 			escaped := swaputil.EscapedPathSuffix(r.URL.EscapedPath(), pathPrefix)
@@ -118,15 +123,15 @@ func (s *Server) registerServerPassthroughs(mux, standard *http.ServeMux, auth, 
 				handler.ServeHTTP(w, r)
 				return
 			}
-			native.ServeHTTP(w, r)
+			nativeHandler.ServeHTTP(w, r)
 		})
-		mux.Handle("/"+prefix, chain.New(auth).ThenFunc(func(w http.ResponseWriter, r *http.Request) {
+		rt.handleFunc("/"+prefix, grant.Upstream, func(w http.ResponseWriter, r *http.Request) {
 			target := "./" + prefix + "/"
 			if r.URL.RawQuery != "" {
 				target += "?" + r.URL.RawQuery
 			}
 			redirectRelative(w, target, http.StatusPermanentRedirect)
-		}))
+		})
 	}
 }
 

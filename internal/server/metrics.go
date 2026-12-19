@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mostlygeek/llama-swap/internal/auth"
 	"github.com/mostlygeek/llama-swap/internal/event"
 	"github.com/mostlygeek/llama-swap/internal/hint"
 	"github.com/mostlygeek/llama-swap/internal/logmetrics"
@@ -268,7 +269,7 @@ func (mp *metricsMonitor) newEntry(modelID string, task hint.Task, r *http.Reque
 		RespStatusCode:  recorder.Status(),
 		DurationMs:      int(time.Since(recorder.StartTime()).Milliseconds()),
 		Tokens: TokenMetrics{
-			ReasoningTokens: -1, CachedTokens: -1, DraftTokens: -1,
+			ReasoningTokens: -1, PromptMs: -1, DecodeMs: -1, QueueMs: -1, CacheRestoreMs: -1, CachedTokens: -1, DraftTokens: -1,
 			DraftAccTokens: -1, DraftRounds: -1,
 			PromptPerSecond: -1, TokensPerSecond: -1,
 		},
@@ -435,9 +436,14 @@ func (mp *metricsMonitor) enrichFromLogs(id int, retry func(context.Context) (To
 // honoring the captureFields mask, and stores it under tm.CaptureID when one
 // was assigned. body is the response body to
 // capture (already decompressed by the caller); pass nil to omit it. Returns
-// true if a capture was stored.
+// true if a capture was stored. A request that sent the no-capture header
+// flag with the grant for it is never stored.
 func (mp *metricsMonitor) storeCapture(tm ActivityLogEntry, r *http.Request, recorder *responseBodyCopier, cf captureFields, reqBody []byte, reqHeaders map[string]string, body []byte) bool {
 	if !mp.enableCaptures || tm.CaptureID == "" {
+		return false
+	}
+	if auth.HeaderFlagTrue(r, auth.FlagNoCapture) {
+		mp.debugf("metrics: not storing capture, no-capture header flag granted, id=%d path=%s", tm.ID, r.URL.Path)
 		return false
 	}
 	capture := ReqRespCapture{

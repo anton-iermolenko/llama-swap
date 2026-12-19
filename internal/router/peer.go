@@ -129,6 +129,9 @@ func NewPeer(cfg config.Config, logger *logmon.Monitor) (*Peer, error) {
 				// The peer is a server-to-server hop. Some APIs (Anthropic)
 				// reject requests carrying a browser Origin; see issue #1214.
 				swaputil.StripBrowserRequestHeaders(r.Out.Header)
+				if !peer.EnablePassthroughAuth {
+					swaputil.StripAuthHeaders(r.Out.Header)
+				}
 				proxyHeaders.Apply(r.Out)
 			},
 		}
@@ -176,7 +179,7 @@ func NewPeer(cfg config.Config, logger *logmon.Monitor) (*Peer, error) {
 			proxyHeaders: proxyHeaders,
 			upstream:     hint.ForURL(peer.ProxyURL),
 		}
-		if peer.Discovery() {
+		if peer.Catalog != nil {
 			pp.refresh = make(chan *catalogRefresh, 1)
 		}
 		members = append(members, pp)

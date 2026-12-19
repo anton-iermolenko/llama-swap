@@ -23,6 +23,17 @@ captureBuffer: 100
 
 ## Activity chart details
 
+In **Activity > Table**, open the filter area to change **Hide zero-token
+requests**. It is on by default and hides completed rows only when both Prompt
+and Generated are exactly 0, such as ninfer token-count calls. Unknown counts
+and rows with either count above zero remain visible. Turning it off shows the
+rows again; the choice is saved in this browser. Filtering happens before
+pagination, so row counts and page counts reflect the visible results. In-flight
+requests are still shown. API clients can use
+`GET /api/metrics/activity?hide_zero_tokens=true`; omitting it keeps all rows.
+
+Open **Activity > Recent metrics** for the custom histogram and dot drill-down.
+Upstream's **Graphs** and **Diagnostics** views remain available alongside it.
 The prefill, decode and draft acceptance histograms use up to the newest 5,000
 successful chat operations retained in the store. Use **Chart model** to select
 a model found in that window, or **All models**. This filter applies to charts;
